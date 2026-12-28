@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { randomStream } from './specimen.js';
+import { petalDelivery, pollenDelivery, volleyFor } from './volley.js';
 
 const { sin, cos, PI, abs, sqrt } = Math;
 const TAU = 2 * PI;
@@ -29,13 +30,14 @@ function occlude(positions, traits) {
   }
 }
 
-export function petalGeometry(shape) {
+export function petalGeometry(shape, plan = volleyFor(shape)) {
   const { seed, petals, layers, phase, rhythm, width, twist, curl, ruffle, point } = shape;
   const rand = randomStream(seed ^ 0x4c696c79);
-  const position = [], uv = [], traits = [], indices = [];
+  const position = [], uv = [], traits = [], indices = [], delivery = [];
   for (let ring = 0; ring < layers; ring++) {
     const layer = ring / (layers - 1);
     for (let petal = 0; petal < petals; petal++) {
+      const route = plan.routes[ring * petals + petal];
       const glyph = rhythm[(ring * petals + petal) % rhythm.length];
       const angle = phase + TAU * (petal + ring * 0.48 + 0.07 * (rand() - 0.5)) / petals;
       const length = (0.85 + 0.15 * glyph + 0.087 * rand()) * (1 - 0.48 * layer);
@@ -68,6 +70,7 @@ export function petalGeometry(shape) {
             along * sin(turn) + across * cos(turn), lift + cup);
           uv.push(t, v);
           traits.push(layer, salt, 1);
+          delivery.push(...petalDelivery(plan, route, t, v, salt));
           if (i < rows && j < columns) {
             const a = first + i * (columns + 1) + j, b = a + columns + 1;
             indices.push(a, b, a + 1, a + 1, b, b + 1);
@@ -80,6 +83,7 @@ export function petalGeometry(shape) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  geometry.setAttribute('delivery', new Float32BufferAttribute(delivery, 2));
   geometry.setAttribute('traits', new Float32BufferAttribute(traits, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
@@ -88,15 +92,18 @@ export function petalGeometry(shape) {
 
 // Each filament is a curved, tapered tube carrying its own ellipsoidal
 // anther. Bake them together with the central spiral of florets in one draw.
-export function heartGeometry({ seed, petals, twist }) {
+export function heartGeometry(shape, plan = volleyFor(shape)) {
+  const { seed, petals, twist } = shape;
   const rand = randomStream(seed ^ 0xa4be);
-  const position = [], pigment = [], indices = [];
+  const position = [], pigment = [], indices = [], delivery = [];
+  let component = 0;
   function section(x, y, z, radius, sides, tone, join, angle = 0, aspect = 1) {
     const start = position.length / 3;
     for (let j = 0; j < sides; j++) {
       const u = cos(TAU * j / sides) * radius * aspect, v = sin(TAU * j / sides) * radius;
       position.push(x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle), z);
       pigment.push(tone);
+      delivery.push(...pollenDelivery(plan, component, z));
       if (join) {
         const a = start + j, b = start + (j + 1) % sides;
         indices.push(a - sides, b - sides, a, b - sides, b, a);
@@ -111,6 +118,7 @@ export function heartGeometry({ seed, petals, twist }) {
   }
   const count = 64 + petals * 3;
   for (let i = 0; i < count; i++) {
+    component = i;
     const a = i * 2.3999632 + rand() * 0.07;
     const length = 0.105 + 0.16 * (i / count) ** 1.5;
     const height = 0.235 + rand() * 0.11 - length * 0.29;
@@ -126,6 +134,7 @@ export function heartGeometry({ seed, petals, twist }) {
       a + 1.1 + rand(), 1.9, 0.52 + 0.47 * rand());
   }
   for (let i = 0; i < 256; i++) {
+    component = count + i;
     const a = i * 2.3999632;
     const r = 0.11 * sqrt(i / 256);
     bead(r * cos(a), r * sin(a), 0.15 + 0.15 * sqrt(1 - (r / 0.13) ** 2) + rand() * 0.01,
@@ -134,6 +143,7 @@ export function heartGeometry({ seed, petals, twist }) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
   geometry.setAttribute('pigment', new Float32BufferAttribute(pigment, 1));
+  geometry.setAttribute('delivery', new Float32BufferAttribute(delivery, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

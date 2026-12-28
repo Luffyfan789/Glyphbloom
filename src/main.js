@@ -15,6 +15,7 @@ let stage;
 
 function view(next) {
   document.body.dataset.view = next;
+  document.querySelector('meta[name="theme-color"]').content = next === 'growing' ? '#000000' : '#100b16';
   for (const id of ['home', 'growing', 'result']) get(id).hidden = id !== next;
   get('controls').hidden = next === 'growing';
   host.tabIndex = next === 'growing' ? -1 : 0;
@@ -79,7 +80,7 @@ function grow(name) {
   toggleReset(false);
   describeArt();
   if (stage.show(current, motion)) {
-    get('status').textContent = 'Drawing ' + current.name + ' into a spiral of petals.';
+    get('status').textContent = 'Repeated shots of ' + current.name + ' are building the flower. Tap or press Escape to skip.';
     view('growing');
   } else present();
 }
@@ -104,6 +105,9 @@ get('again').onclick = () => {
   input.select();
 };
 get('skip').onclick = () => stage.finish();
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.body.dataset.view === 'growing') stage.finish();
+});
 get('replay').onclick = () => grow(current.name);
 get('about').onclick = () => get('about-dialog').showModal();
 get('close-about').onclick = () => get('about-dialog').close();

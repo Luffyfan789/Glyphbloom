@@ -69,7 +69,7 @@ async function enter(page, name) {
 async function centeredSequence(page) {
   await page.waitForSelector('#growing:visible');
   await page.waitForFunction(() => {
-    const box = document.querySelector('#stage').getBoundingClientRect();
+    const box = document.querySelector('#stage canvas').getBoundingClientRect();
     const centered = Math.abs(box.left + box.width / 2 - innerWidth / 2) < 2 &&
       Math.abs(box.top + box.height / 2 - innerHeight / 2) < 2;
     return centered || document.body.dataset.view === 'result';
@@ -77,6 +77,14 @@ async function centeredSequence(page) {
   assert.equal(await page.locator('body').getAttribute('data-view'), 'growing', 'The vortex reached the center');
   assert.ok(await page.locator('#skip').isVisible());
   assert.ok(await page.locator('#controls').isHidden());
+  const creation = await page.evaluate(() => {
+    const style = selector => getComputedStyle(document.querySelector(selector));
+    return [
+      style('#stage canvas').backgroundColor, style('.wash').display,
+      style('.brand').visibility, style('#skip').opacity, style('#motion').opacity,
+    ];
+  });
+  assert.deepEqual(creation, ['rgb(0, 0, 0)', 'none', 'hidden', '0', '0']);
 }
 
 async function result(page, name) {
@@ -157,11 +165,15 @@ async function desktop() {
   await page.locator('#replay').click();
   await page.locator('#skip').click();
   await result(page, 'Mira');
+  await page.locator('#replay').click();
+  await page.waitForSelector('#growing:visible');
+  await page.keyboard.press('Escape');
+  await result(page, 'Mira');
   await page.locator('#again').click();
   assert.equal(await page.evaluate(() => document.activeElement.id), 'name');
   await page.locator('#surprise').click();
   await page.waitForSelector('#growing:visible');
-  await page.locator('#motion').click();
+  await page.locator('#motion').press('Enter');
   await page.waitForSelector('#result:visible');
   assert.notEqual(await page.locator('#dedication').textContent(), 'Mira');
   assert.ok(await page.locator('#replay').isHidden());

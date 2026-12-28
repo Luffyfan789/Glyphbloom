@@ -1,48 +1,36 @@
 import { createIllustration, paintFallback } from './fallback.js';
+import { duration, returnAt } from './volley.js';
 
-const duration = 5.62;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export async function createStage(host, initial, onFinish, onFallback) {
   let canvas = document.createElement('canvas');
   let scene, illustration, frame, last = 0, active = false, motion = false, drag;
   let specimen = initial;
-  let shiftX = 0, shiftY = 0, travelDirty = true;
-  const state = { elapsed: duration, clock: 0, turn: 0, tilt: 0, animated: false };
+  const state = { elapsed: duration, clock: 0, turn: 0, tilt: 0, animated: false, frame: null };
   host.replaceChildren(canvas);
 
-  // Bring the canvas to center while the lettering and vortex are visible.
-  // Keep it in the visible viewport on small, scrollable phones and when
-  // dismissing the on-screen keyboard. Read layout at most once per frame.
-  function invalidateTravel() { travelDirty = true; }
-  function measureTravel() {
-    host.style.transform = '';
-    const box = host.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    shiftX = (viewport?.offsetLeft ?? 0) + ((viewport?.width ?? innerWidth) - box.width) / 2 - box.left;
-    shiftY = (viewport?.offsetTop ?? 0) + ((viewport?.height ?? innerHeight) - box.height) / 2 - box.top;
-    travelDirty = false;
-  }
-  for (const target of [window, window.visualViewport]) {
-    target?.addEventListener('resize', invalidateTravel);
-    target?.addEventListener('scroll', invalidateTravel, { passive: true });
-  }
   function draw() {
-    if (active && scene && state.elapsed > 0) {
-      if (travelDirty) measureTravel();
-      const progress = clamp(Math.min(state.elapsed / .62, (duration - state.elapsed) / .78), 0, 1);
-      const focus = progress * progress * (3 - 2 * progress);
-      host.style.transform = 'translate3d(' + shiftX * focus + 'px,' + shiftY * focus + 'px,0)';
+    if (active && scene && state.elapsed >= returnAt) {
+      // The normal viewer retains its layout even when its canvas fills the
+      // viewport. Re-read it for the short return trip in case the user scrolled.
+      const box = host.getBoundingClientRect();
+      const view = canvas.getBoundingClientRect();
+      state.frame = {
+        x: .5 - (box.left + box.width / 2 - view.left) / view.width,
+        y: .5 - (box.top + box.height / 2 - view.top) / view.height,
+        scale: Math.min(box.width,box.height) / Math.min(view.width,view.height),
+      };
     }
     if (scene) scene.draw(state);
     else illustration(specimen, state.turn);
   }
 
   function resize() {
-    invalidateTravel();
-    const scale = Math.min(2, window.devicePixelRatio || 1, 1550 / Math.max(1, host.clientWidth, host.clientHeight));
-    const width = Math.max(1, Math.round(host.clientWidth * scale));
-    const height = Math.max(1, Math.round(host.clientHeight * scale));
+    const w = Math.max(1,canvas.clientWidth), h = Math.max(1,canvas.clientHeight);
+    const scale = Math.min(2, window.devicePixelRatio || 1, 1550 / Math.max(w,h));
+    const width = Math.max(1, Math.round(w * scale));
+    const height = Math.max(1, Math.round(h * scale));
     if (scene) scene.resize(width, height);
     else {
       canvas.width = width;
@@ -69,11 +57,14 @@ export async function createStage(host, initial, onFinish, onFallback) {
   function finish() {
     const pending = active;
     active = false;
-    host.style.transform = '';
+    state.frame = null;
     state.elapsed = duration;
-    draw();
+    host.classList.remove('creating');
+    if (pending) {
+      onFinish();
+      resize();
+    } else draw();
     schedule();
-    if (pending) onFinish();
   }
   function setMotion(enable) {
     motion = Boolean(enable && scene);
@@ -89,6 +80,7 @@ export async function createStage(host, initial, onFinish, onFallback) {
     scene = null;
     canvas = document.createElement('canvas');
     host.replaceChildren(canvas);
+    host.classList.remove('creating');
     host.dataset.renderer = 'canvas';
     illustration = createIllustration(canvas);
     resize();
@@ -112,7 +104,9 @@ export async function createStage(host, initial, onFinish, onFallback) {
   }
   if (!scene) useFallback();
   else resize();
-  new ResizeObserver(resize).observe(host);
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  if (scene) observer.observe(canvas);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frame);
@@ -125,9 +119,9 @@ export async function createStage(host, initial, onFinish, onFallback) {
     active = Boolean(play && scene && motion);
     Object.assign(state, { elapsed: active ? 0 : duration, turn: 0, tilt: 0, clock: 0 });
     drag = null;
-    invalidateTravel();
+    host.classList.toggle('creating', active);
     scene?.setFlower(specimen, active);
-    draw();
+    resize();
     schedule();
     return active;
   }

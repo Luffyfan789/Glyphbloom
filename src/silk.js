@@ -1,5 +1,6 @@
 import { Color, DoubleSide, Group, Mesh, ShaderMaterial } from 'three';
 import { heartGeometry, petalGeometry } from './botany.js';
+import { duration, volleyFor } from './volley.js';
 
 // These shaders paint in the same sRGB space as the palette and print.
 export const rgb = hex => new Color(hex).convertLinearToSRGB();
@@ -7,25 +8,28 @@ export const rgb = hex => new Color(hex).convertLinearToSRGB();
 // The surface and the arriving points use this same deformation. A point
 // lands on the moving petal even while its tip is still folded inward.
 export const unfold = /* glsl */ `
-  vec3 unfold(vec3 p, float whorl, float reach, float growth) {
-    float opened = smoothstep(0.0, 1.0, growth * 1.28 - whorl * .14 - reach * .14);
-    float folded = 1.0 - opened;
-    float a = folded * (0.94 + reach * 1.64);
-    p.xy = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xy;
-    p.z += length(p.xy) * folded * 0.94;
-    p.xy *= 1.0 - folded * .84;
-    return p * smoothstep(0.0, 0.58, growth);
+  vec3 unfold(vec3 p, float age) {
+    float curl = 1.0 - smoothstep(-.1, .42, age);
+    float reach = length(p.xy);
+    float angle = curl * reach * .22;
+    p.xy = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * p.xy;
+    p.z += curl * reach * reach * .21;
+    p.xy *= 1.0 - .13 * curl;
+    return p;
   }
 `;
 
 const silkVertex = /* glsl */ `
-  uniform float growth;
+  uniform float elapsed;
+  attribute vec2 delivery;
   attribute vec3 traits;
+  varying float age;
   varying vec2 blade;
   varying vec3 features, N, viewPos;
   ${unfold}
   void main() {
-    vec3 p = unfold(position, traits.x, uv.x, growth);
+    age = elapsed - delivery.y;
+    vec3 p = unfold(position, age);
     vec4 view = modelViewMatrix * vec4(p, 1.0);
     viewPos = view.xyz;
     blade = uv;
@@ -37,7 +41,7 @@ const silkVertex = /* glsl */ `
 
 const silkFragment = /* glsl */ `
   uniform vec3 shadow, base, light, tip, heart;
-  uniform float growth, arrival;
+  varying float age;
   varying vec2 blade;
   varying vec3 features, N, viewPos;
 
@@ -55,11 +59,8 @@ const silkFragment = /* glsl */ `
   void main() {
     float t = blade.x, v = blade.y, side = abs(v);
     float layer = features.x, salt = features.y, occlusion = features.z;
-    // Condense around the luminous points, advancing out along each vein.
-    // The contour stays irregular instead of wiping a circle over the model.
-    float front = .82*t + .12*salt + .027*sin(6.*v + 3.*t);
-    float edgeDistance = arrival - front;
-    if (edgeDistance < 0.) discard;
+    // A fragment is born only when its incoming grain reaches this surface.
+    if (age < 0.) discard;
     vec3 n = normalize(N);
     vec3 eye = normalize(-viewPos);
     if (!gl_FrontFacing) n *= -1.0;
@@ -103,28 +104,31 @@ const silkFragment = /* glsl */ `
     float dotShape = 1.0 - smoothstep(.035, .24, length(fract(cell) - .5));
     color += heart * dotShape * dotMask * (1.0-smoothstep(.26, .79, t)) * .88;
     color += (hash(gl_FragCoord.xy)-.5) * .024;
-    color += (1.0-smoothstep(.0,.25,edgeDistance)) * (.52 * tip + .42 * heart);
+    color += (1.0-smoothstep(.0,.19,age)) * (.46 * tip + .35 * heart);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
 
 const heartVertex = /* glsl */ `
-  uniform float growth, arrival;
+  uniform float elapsed;
+  attribute vec2 delivery;
   attribute float pigment;
+  varying float age;
   varying float value;
   varying vec3 N;
   void main() {
     N = normalMatrix * normal;
     value = pigment;
-    float s = smoothstep(.23, .94, growth) * smoothstep(.05, .65, arrival);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position * s, 1.0);
+    age = elapsed - delivery.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 const heartFragment = /* glsl */ `
   uniform vec3 heart, shadow;
-  varying float value;
+  varying float age, value;
   varying vec3 N;
   void main() {
+    if (age < 0.) discard;
     vec3 n = normalize(N);
     float key = max(0.0, dot(n, vec3(-.57,.58,.58)));
     vec3 color = mix(shadow, heart, smoothstep(.12, .83, value));
@@ -136,11 +140,13 @@ const heartFragment = /* glsl */ `
 `;
 
 export function makeFlower(specimen) {
-  const uniforms = { growth: { value: 1 }, arrival: { value: 1.3 } };
+  const plan = volleyFor(specimen);
+  const uniforms = { elapsed: { value: duration } };
   for (const [name, hex] of Object.entries(specimen.palette)) {
     uniforms[name] = { value: rgb(hex) };
   }
-  const surface = petalGeometry(specimen);
+  const surface = petalGeometry(specimen, plan);
+  const core = heartGeometry(specimen, plan);
   const group = new Group();
   function add(geometry, vertexShader, fragmentShader) {
     group.add(new Mesh(geometry, new ShaderMaterial({
@@ -148,6 +154,6 @@ export function makeFlower(specimen) {
     })));
   }
   add(surface, silkVertex, silkFragment);
-  add(heartGeometry(specimen), heartVertex, heartFragment);
-  return { group, surface, growth: uniforms.growth, arrival: uniforms.arrival };
+  add(core, heartVertex, heartFragment);
+  return { group, surface, core, plan, elapsed: uniforms.elapsed };
 }

@@ -43,14 +43,6 @@ svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width:
     radial-gradient(ellipse 58% 75% at 74% 38%, color-mix(in srgb, var(--base) 30%, transparent), transparent 85%),
     radial-gradient(ellipse at bottom left, #19111f, transparent 55%), var(--night);
 }
-.wash::before {
-  content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .56s ease-in-out;
-  background:
-    radial-gradient(ellipse 46% 63% at 50% 50%, color-mix(in srgb, var(--light) 14%, transparent), transparent 73%),
-    radial-gradient(ellipse 59% 84% at 50% 50%, color-mix(in srgb, var(--base) 30%, transparent), transparent 87%),
-    var(--night);
-}
-[data-view="growing"] .wash::before { opacity: 1 }
 .wash::after {
   content: ''; position: absolute; inset: 0; opacity: .047; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.9' d='M0 0h165v165H0z'/%3E%3C/svg%3E");
@@ -114,14 +106,19 @@ input:focus + label, input:not(:placeholder-shown) + label { transform: translat
 #dedication.long { font-size: .62em; line-height: 1.16 }
 #dedication.longer { font-size: .4em; line-height: 1.28 }
 .result-actions { gap: 26px; flex-wrap: wrap }
-#growing {
-  position: fixed; inset: auto 0 max(var(--safe-bottom), 3vh); display: grid;
-  place-items: center; pointer-events: none;
+/* The creation frame is pure black. Keep a full-screen tap target and
+   keyboard controls without painting the site's chrome over the particles. */
+html:has([data-view="growing"]), [data-view="growing"] { background: #000 }
+[data-view="growing"] .wash { display: none }
+[data-view="growing"] .brand, [data-view="growing"] #about { visibility: hidden }
+[data-view="growing"] nav, [data-view="growing"] .copy { pointer-events: none }
+[data-view="growing"] #motion:not(:focus-visible) { opacity: 0; pointer-events: none }
+#growing { position: fixed; inset: 0; pointer-events: none }
+#skip {
+  pointer-events: auto; cursor: default; width: 100%; height: 100%; opacity: 0;
+  align-items: flex-end; padding-bottom: max(var(--safe-bottom), 3vh); transition: none;
 }
-#skip { pointer-events: auto; color: var(--muted); font-size: .88rem; gap: 7px }
-#skip svg { width: 16px }
-[data-view="growing"] #about { visibility: hidden }
-[data-view="growing"] .copy { pointer-events: none }
+#skip:focus-visible { opacity: 1; outline-offset: -4px }
 @keyframes appear { from { opacity: 0 } }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="on"][data-view="result"] #result,
@@ -146,7 +143,10 @@ input:focus + label, input:not(:placeholder-shown) + label { transform: translat
 .turn svg { width: 21px; height: 21px; stroke-width: 1.4 }
 #reset { padding: 0 4px; gap: 6px }
 #reset svg { width: 15px }
-[data-view="growing"] #stage { cursor: default }
+#stage.creating canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
+  background: #000; pointer-events: none;
+}
 dialog {
   padding: clamp(28px, 4.5vw, 52px); width: min(520px, 92%); background: #201728; color: var(--ink);
   border-radius: 28px; border: 1px solid var(--line); box-shadow: 0 38px 175px #0b061eab;
@@ -235,7 +235,6 @@ dialog a { margin-top: 21px; color: var(--blush); display: inline-flex; align-it
   .art { grid-area: 1 / 2; width: 100%; height: calc(100% - 40px); margin: 0; align-self: end }
   #stage { top: -14px; width: 100%; height: 100% }
   #controls { bottom: 0 }
-  #growing { inset: auto auto 6px var(--edge) }
   .copy { grid-area: 1 / 1; padding: 56px 0 8px var(--edge); text-align: left }
   h1 { font-size: clamp(2.35rem,14vh,4rem); line-height: .94 }
   h1 em { margin: 0 }
