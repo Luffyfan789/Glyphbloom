@@ -1,3 +1,5 @@
+import { chooseVariety } from './varieties.js';
+
 // Pigments are sRGB stops from the throat of a petal to its outer edge.
 // The last stop is the warm reflected light from the anthers.
 const pigments = [
@@ -54,7 +56,7 @@ export function randomStream(seed) {
   };
 }
 
-export function specimenFor(text) {
+export function specimenFor(text, variety = 'signature') {
   const name = cleanName(text);
   const key = name.toLowerCase().normalize('NFC');
   const seed = seedOf(key);
@@ -64,7 +66,7 @@ export function specimenFor(text) {
   const layers = 2 + Math.floor(random() * 3);
   // A letter's fingerprint recurs in the curl and reach of successive petals.
   const rhythm = Array.from(key, char => randomStream(seedOf(char))());
-  return {
+  return chooseVariety({
     name, seed, label, hue, petals, layers, rhythm,
     palette: { shadow, base, light, tip, heart },
     width: Math.min(0.6, (2.72 + random() * 1.54) / petals),
@@ -73,5 +75,5 @@ export function specimenFor(text) {
     point: 0.4 + 0.62 * random(),
     ruffle: 0.2 + 0.8 * random(),
     phase: random() * 2 * Math.PI,
-  };
+  }, variety);
 }

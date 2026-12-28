@@ -41,6 +41,7 @@ const silkVertex = /* glsl */ `
 
 const silkFragment = /* glsl */ `
   uniform vec3 shadow, base, light, tip, heart;
+  uniform float markings;
   varying float age;
   varying vec2 blade;
   varying vec3 features, N, viewPos;
@@ -83,6 +84,20 @@ const silkFragment = /* glsl */ `
     albedo = mix(albedo, light, .93*smoothstep(.45, 1.02, pigment + .14*side + layer*.06));
     albedo = mix(albedo, tip, .92*smoothstep(.85, 1.11, pigment + .13*side));
 
+    if (markings == 1.) {
+      // Dark flecks on the orange throat of a lily.
+      vec2 spotUV = vec2(v * 8., t * 18.) + salt * 11.;
+      vec2 spot = fract(spotUV) - .5;
+      float freckle = smoothstep(.53,.87,hash(floor(spotUV))) *
+        (1. - smoothstep(.10,.24,length(spot * vec2(1.,.64))));
+      albedo = mix(albedo, shadow, freckle * (1.-smoothstep(.25,.64,t)) * .91);
+    } else if (markings == 2.) {
+      // Ink pools at the base of a poppy and bleeds into the fine veins.
+      albedo = mix(shadow * .64, albedo, smoothstep(.17,.34,t + .075*side + thread*.34));
+    } else if (markings == 3.) {
+      albedo = mix(albedo, tip, .39 * smoothstep(.54,1.,t) * side);
+    }
+
     float facing = max(0.0, dot(eye,n));
     float rim = pow(1.0 - facing, 3.0);
     float diffuse = max(0.0, dot(key,n));
@@ -95,14 +110,14 @@ const silkFragment = /* glsl */ `
     color += light * (.068*pow(1.0-side, 26.0) + .08*veins*textureFade);
     color *= mix(.32, 1.0, occlusion) * (.86 + .16*layer);
     color *= .76 + .24*smoothstep(.25, .82,t);
-    color += heart * glow * 1.03;
+    color += heart * glow * (markings == 2. ? .02 : 1.03);
     // The rolled lip catches light, with a very fine pollen dusting inside.
     float edge = 1.0 - smoothstep(.0, max(fwidth(v)*1.35, .016), 1.0 - side);
     color = mix(color, tip, edge * (.49 + .39*diffuse));
     vec2 cell = vec2(v * 31.0, t * 53.0 + salt*13.0);
     float dotMask = smoothstep(.90, .997, hash(floor(cell)));
     float dotShape = 1.0 - smoothstep(.035, .24, length(fract(cell) - .5));
-    color += heart * dotShape * dotMask * (1.0-smoothstep(.26, .79, t)) * .88;
+    if (markings == 0.) color += heart * dotShape * dotMask * (1.0-smoothstep(.26, .79, t)) * .88;
     color += (hash(gl_FragCoord.xy)-.5) * .024;
     color += (1.0-smoothstep(.0,.19,age)) * (.46 * tip + .35 * heart);
     gl_FragColor = vec4(color, 1.0);
@@ -135,13 +150,15 @@ const heartFragment = /* glsl */ `
     color = mix(color, vec3(1.,.98,.82), smoothstep(.78,1.0,value)*.86);
     color *= (.74 + key*.39);
     color += vec3(1.,.76,.42)*pow(key, 8.)*.41;
+    if (value < 0.) color = mix(shadow * .49, heart, -value) * (.54 + .55 * key) + .075 * pow(key, 8.);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
 
 export function makeFlower(specimen) {
   const plan = volleyFor(specimen);
-  const uniforms = { elapsed: { value: duration } };
+  const markings = { lily: 1, poppy: 2, lotus: 3 }[specimen.variety] || 0;
+  const uniforms = { elapsed: { value: duration }, markings: { value: markings } };
   for (const [name, hex] of Object.entries(specimen.palette)) {
     uniforms[name] = { value: rgb(hex) };
   }

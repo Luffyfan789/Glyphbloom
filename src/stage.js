@@ -117,7 +117,7 @@ export async function createStage(host, initial, onFinish, onFallback) {
   function show(next, play) {
     specimen = next;
     active = Boolean(play && scene && motion);
-    Object.assign(state, { elapsed: active ? 0 : duration, turn: 0, tilt: 0, clock: 0 });
+    Object.assign(state, { elapsed: active ? 0 : duration, turn: 0, tilt: 0, clock: 0, frame: null });
     drag = null;
     host.classList.toggle('creating', active);
     scene?.setFlower(specimen, active);

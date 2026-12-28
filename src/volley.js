@@ -14,7 +14,7 @@ export function volleyFor({ petals, layers }) {
 
   // Jump around each whorl rather than scanning adjacent blades. These steps
   // are coprime with their petal counts, so each blade is visited exactly once.
-  const step = [2, 5, 3, 3, 4, 3, 5][petals - 5];
+  const step = { 5: 2, 6: 5, 7: 3, 8: 3, 9: 4, 10: 3, 11: 5, 16: 7 }[petals] ?? petals - 1;
   const routes = new Array(blades);
   for (let order = 0; order < blades; order++) {
     const ring = Math.floor(order / petals);
@@ -27,7 +27,7 @@ export function volleyFor({ petals, layers }) {
 }
 
 // The leading particles draw the midrib. Later grains follow the folds toward
-// the two rims. Small flowers use a second shot to finish the longer blades.
+// the two rims. Small flowers use several shots to finish the longer blades.
 export function petalDelivery(plan, route, reach, across, salt) {
   const section = Math.min(route.parts - 1, Math.floor(reach * route.parts));
   const impact = plan.hit(route.first + section);

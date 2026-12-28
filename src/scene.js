@@ -18,7 +18,7 @@ export function createScene(canvas, context) {
   const camera = new PerspectiveCamera(30, 1, 0.1, 30);
   const scene = new Scene();
   const pixels = { value: 1 }, time = { value: 0 };
-  let bloom, streams, dust;
+  let bloom, streams, dust, pitch, yaw;
   camera.position.z = 4.4;
 
   function resize(width, height) {
@@ -41,6 +41,11 @@ export function createScene(canvas, context) {
     clearStreams();
     discard(bloom?.group);
     discard(dust?.field);
+    // The lily's recurved tips and the inner walls of the rose read best
+    // from a slightly higher viewpoint. Preserve a consistent reset pose.
+    const frontal = specimen.variety === 'lily' || specimen.variety === 'rose';
+    pitch = frontal ? -.26 : -.44;
+    yaw = frontal ? -.17 : -.30;
     bloom = makeFlower(specimen);
     scene.add(bloom.group);
     if (animate) {
@@ -58,7 +63,7 @@ export function createScene(canvas, context) {
     dust.field.visible = elapsed >= duration;
     const drift = animated ? .1 * Math.sin(clock * .38) : 0;
     const rock = animated ? .075 * Math.sin(clock * .47) : 0;
-    bloom.group.rotation.set(-.44 + tilt + rock, -.30 + turn + drift, .14 + drift*.5, 'YXZ');
+    bloom.group.rotation.set(pitch + tilt + rock, yaw + turn + drift, .14 + drift*.5, 'YXZ');
     if (elapsed >= returnAt) clearStreams();
 
     // Once all grains have settled, pan the finished blossom back into the

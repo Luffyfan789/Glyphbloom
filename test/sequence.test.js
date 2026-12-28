@@ -3,6 +3,7 @@ import test from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { checkPicker } from './picker.js';
 import { build, preview } from 'vite';
 import { firstHit, flight, returnAt, duration } from '../src/volley.js';
 
@@ -125,9 +126,9 @@ async function check(width, height, folder) {
 }
 
 test('shots build the flower on a black viewport in landscape and portrait', {
-  timeout: 240000,
+  timeout: 300000,
   skip: !hasBrowser && 'Install Chromium with npx playwright install chromium to run the frame test',
-}, async () => {
+}, async t => {
   const outDir = 'artifacts/sequence-build';
   await build({ build: { outDir }, logLevel: 'warn' });
   const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
@@ -139,6 +140,8 @@ test('shots build the flower on a black viewport in landscape and portrait', {
     browser = await chromium.launch(options);
     await check(960, 600, 'artifacts/sequence');
     await check(390, 780, 'artifacts/sequence/portrait');
+    await t.test('compare nine flowers on desktop', () => checkPicker(browser, site));
+    await t.test('browse the illustrated collection on touch screens', () => checkPicker(browser, site, true));
   } finally {
     if (faults.length) console.error(faults);
     await browser?.close();

@@ -1,3 +1,5 @@
+import { centerFor } from './centers.js';
+import { bladeFor, bladePoint } from './varieties.js';
 import { randomStream } from './specimen.js';
 
 // A static, transparent rendering for machines without WebGL. Coordinates are
@@ -126,6 +128,96 @@ function pollen(ctx, color, random) {
   }
 }
 
+// Use the same cross sections and named centers as the 3D mesh. Paint
+// each petal in bands, so its veins follow the taper and the split tips.
+function paintVariety(ctx, specimen, angle) {
+  const { seed, petals, layers, palette: p, variety } = specimen;
+  const random = randomStream(seed ^ 0x4c696c79);
+  ctx.scale(1, -1);
+  ctx.rotate(-angle);
+  const rows = 32, bands = 24;
+  for (let ring = 0; ring < layers; ring++) {
+    for (let i = 0; i < petals; i++) {
+      const b = bladeFor(specimen, ring, i, random);
+      ctx.save();
+      ctx.rotate(b.angle);
+      const silk = ctx.createLinearGradient(0, 0, b.length, 0);
+      silk.addColorStop(0, p.shadow);
+      silk.addColorStop(.2, variety === 'poppy' ? p.shadow : p.base);
+      silk.addColorStop(.48, p.base);
+      silk.addColorStop(.84, p.light);
+      silk.addColorStop(1, p.tip);
+      const lines = [];
+      for (let j = 0; j <= bands; j++) {
+        const v = j / bands * 2 - 1;
+        const line = [];
+        for (let row = 0; row <= rows; row++) {
+          const [x, y] = bladePoint(b, row / rows, v);
+          line.push([x, y]);
+        }
+        lines.push(line);
+      }
+      const outline = new Path2D();
+      for (const [x, y] of lines[0]) outline.lineTo(x, y);
+      for (const line of lines) outline.lineTo(...line.at(-1));
+      for (let j = rows; j >= 0; j--) outline.lineTo(...lines[bands][j]);
+      outline.closePath();
+      ctx.fillStyle = silk;
+      ctx.fill(outline);
+      for (let j = 0; j < bands; j++) {
+        const path = new Path2D();
+        for (const [x, y] of lines[j]) path.lineTo(x, y);
+        for (let k = rows; k >= 0; k--) path.lineTo(...lines[j + 1][k]);
+        const u = (j + .5) / bands;
+        const value = .32 * Math.sin(12 * u + b.salt) + .16 * Math.cos(30 * u) - .23 * u;
+        ctx.globalAlpha = Math.abs(value);
+        ctx.fillStyle = value > 0 ? p.tip : p.shadow;
+        ctx.fill(path);
+        ctx.globalAlpha = .22;
+        ctx.strokeStyle = p.tip;
+        ctx.lineWidth = .0018;
+        ctx.stroke(path);
+      }
+      if (variety === 'lily') {
+        ctx.fillStyle = p.shadow;
+        ctx.globalAlpha = .83;
+        for (let j = 0; j < 27; j++) {
+          const [x, y] = lines[4 + (j * 5) % 17][5 + (j * 7) % 12];
+          ctx.beginPath();
+          ctx.ellipse(x, y, .014, .006, 0, 0, TAU);
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = p.tip;
+      ctx.lineWidth = .004;
+      ctx.globalAlpha = .76;
+      ctx.stroke(outline);
+      ctx.restore();
+    }
+  }
+  function bead(x, y, { angle, aspect, radius, tone }) {
+    ctx.fillStyle = tone < 0 ? p.shadow : p.heart;
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius * aspect, radius, angle, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = tone < 0 ? p.heart + '66' : '#fff7d7';
+    ctx.beginPath();
+    ctx.arc(x - radius * .21, y + radius * .21, radius * .38, 0, TAU);
+    ctx.fill();
+  }
+  const { stamens, florets } = centerFor(specimen);
+  for (const stamen of stamens) {
+    ctx.beginPath();
+    for (const [x, y] of stamen.path) ctx.lineTo(x, y);
+    ctx.strokeStyle = variety === 'poppy' ? p.shadow : p.heart;
+    ctx.lineWidth = stamen.path[0][3] * 1.7;
+    ctx.stroke();
+    const [x, y] = stamen.path.at(-1);
+    bead(x, y, stamen);
+  }
+  for (const floret of florets) bead(floret.x, floret.y, floret);
+}
+
 const aspect = 0.88;
 
 // Cache a face-on drawing for each flower. A drag can then rotate one bitmap
@@ -163,9 +255,14 @@ export function paintFallback(canvas, specimen, angle = 0, foreshortening = aspe
   ctx.clearRect(0, 0, width, height);
   ctx.translate(width / 2, height / 2);
   ctx.scale(radius, radius * foreshortening);
+  if (specimen.variety && specimen.variety !== 'signature') {
+    paintVariety(ctx, specimen, angle);
+    ctx.restore();
+    return;
+  }
   ctx.rotate(angle + (specimen.phase ?? random() * TAU));
   for (let ring = 0; ring < layers; ring++) {
-    const layer = ring / (layers - 1);
+    const layer = ring / Math.max(1, layers - 1);
     ctx.rotate(Math.PI / petals + twist * 0.2);
     for (let i = 0; i < petals; i++) {
       const letter = rhythm[(i + ring) % rhythm.length] ?? 0.5;

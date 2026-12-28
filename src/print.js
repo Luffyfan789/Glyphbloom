@@ -39,7 +39,7 @@ function ground(ctx, { seed, palette, petals, layers }) {
   for (let i = 0; i < petals; i++) {
     ctx.rotate(tau / petals);
     for (let j = 0; j < layers; j++) {
-      const gap = 0.025 + j * 0.055;
+      const gap = Math.min(0.025 + j * 0.055, 0.4 * tau / petals);
       ctx.beginPath();
       ctx.arc(0, 0, 785 + 8 * j, -Math.PI / 2 + gap, -Math.PI / 2 + tau / petals - gap);
       ctx.stroke();

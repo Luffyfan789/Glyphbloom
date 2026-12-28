@@ -20,6 +20,7 @@
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6.5-6.5L20 12l-6.5 6.5"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13" stroke-width="2.7"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1.4v5.5m-1.9 0h3.8M12 7.5v.2" stroke-width="1.8"/></symbol>
     <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h1.5C11 6 12 18 18 18h3m-3-3 3 3-3 3M3 18h1.5c2.3 0 4-1.6 5.5-3.6M14.2 9C15.5 7.2 16.5 6 18 6h3m-3-3 3 3-3 3"/></symbol>
     <symbol id="return" viewBox="0 0 24 24"><path d="M4.4 10A7.8 7.8 0 1 1 6 17m-2-7V4m0 6h6"/></symbol>
@@ -41,7 +42,22 @@
     <section class="copy" aria-label="Flower maker">
       <div id="home">
         <h1>Your name,<br><em>in bloom.</em></h1>
-        <p class="intro">Turn any name into a one-of-a-kind <span class="dimension">3D </span>flower.<br class="wide-break"> Try yours or someone you love.</p>
+        <p class="intro">Choose a flower. Your name shapes the petals.</p>
+        <div id="picker" hidden>
+          <div class="picker-row">
+            <button type="button" class="previous" aria-label="Previous flower">
+              <svg class="back" aria-hidden="true"><use href="#chevron"/></svg>
+            </button>
+            <div class="flowers" role="radiogroup" aria-label="Flower variety" aria-describedby="variety-help"></div>
+            <button type="button" class="next" aria-label="Next flower">
+              <svg aria-hidden="true"><use href="#chevron"/></svg>
+            </button>
+          </div>
+          <span id="variety-help" class="sr">Swipe or use the arrow keys to choose a flower.</span>
+          <p class="variety-caption" aria-live="polite" aria-atomic="true">
+            <span class="variety-name"></span><span class="variety-count"></span>
+          </p>
+        </div>
         <form novalidate>
           <div class="entry">
             <div class="field">
@@ -74,7 +90,7 @@
       <div id="stage" tabindex="0" role="img" aria-label="Loading a flower" aria-describedby="rotate-help"></div>
       <div id="controls">
         <button id="left" class="turn" aria-label="Rotate left" title="Rotate left"><svg aria-hidden="true"><use href="#rotate"/></svg></button>
-        <span id="rotate-help">Drag to rotate</span>
+        <span id="rotate-help">Drag to rotate<span class="wheel-tip"> · Scroll to switch</span></span>
         <button id="right" class="turn" aria-label="Rotate right" title="Rotate right"><svg class="back" aria-hidden="true"><use href="#rotate"/></svg></button>
         <button id="reset" class="minor" hidden><svg aria-hidden="true"><use href="#return"/></svg>Reset view</button>
       </div>
@@ -85,7 +101,8 @@
     <button id="close-about" class="circle" aria-label="Close" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
     <img src="./mark.svg" alt="" width="50" height="50">
     <h2 id="about-title">How it <em>works</em></h2>
-    <p>Type a name and choose <strong>Bloom</strong>. Its letters set the color, number of petals, and how each petal curls. The same name always grows the same flower.</p>
+    <p>Swipe through the flowers, tap a bloom or use the arrow keys. <strong>Signature</strong> lets your name choose the shape. The other eight varieties give the petals a distinctive form.</p>
+    <p>Enter a name and choose <strong>Bloom</strong>. When it opens, keep browsing to see the same name in different flowers. Each pairing always grows the same way.</p>
     <p>Drag the flower or use the arrow keys to turn it. Press Home to reset the view. Choose <strong>Save flower</strong> for a print with the name beneath it.</p>
     <p id="motion-info">Each shot sends your name into the vortex and builds part of the flower. Tap the screen or press Escape to skip. Pause motion for an instant result.</p>
     <p>Names stay in this tab. Nothing you type is uploaded or saved by Glyphbloom.</p>

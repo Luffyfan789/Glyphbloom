@@ -2,13 +2,23 @@
 
 [**Grow a flower →**](https://luffyfan789.github.io/Glyphbloom/) · [Visit the original garden](https://luffyfan789.github.io/Glyphbloom/flower.html)
 
-On a black screen, the same name fires into a tiny vortex again and again. Each impact sends particles to a new part of the flower. Watch the petals take shape one stroke at a time. Drag to find your favorite angle and save an 1800 × 2250 PNG with the name beneath it.
+Pick a flower and enter a name. On a black screen, the same name fires into a tiny vortex again and again. Each impact sends particles to a new part of the flower. Browse the collection with the same name, turn the flower and save an 1800 × 2250 PNG.
+
+[![Signature, rose, sunflower, tiger lily, dahlia, cornflower, poppy, lotus and cherry blossom](./public/flowers.png)](https://luffyfan789.github.io/Glyphbloom/)
+
+## One name, nine flowers
+
+Swipe the strip, scroll the wheel, tap a thumbnail or choose the arrows. On a keyboard, focus the selected flower and use the arrow keys, Home or End. You can also scroll over the 3D flower when the page fits the screen.
+
+**Signature** keeps the original flower that the name alone creates. The other [eight varieties](./src/varieties.js) have their own petal outlines, folds and [centers](./src/centers.js). Try a sunflower's spiral disk, a tiger lily's recurved petals or the five notched petals of a cherry blossom.
+
+After blooming, change flowers to compare the same name instantly. **Replay** builds the selected variety from the name again. **Grow another** keeps the flower choice for a new name.
 
 [![Glyphbloom home page with a purple flower and gold stamens](./public/preview.jpg)](https://luffyfan789.github.io/Glyphbloom/)
 
 ## How Mira grows
 
-Mira grows 36 petals in four layers. Try **Rima** to see what happens when the same letters arrive in a different order.
+In Signature, Mira grows 36 petals in four layers. Try **Rima** to see what happens when the same letters arrive in a different order.
 
 - [The name](./src/specimen.js) sets a repeatable seed for the palette, number of layers, petal count, twist and curl. Each letter also contributes to the reach and sweep of individual petals. Case, extra spaces and equivalent Unicode forms give the same flower.
 - [The shooting sequence](./src/volley.js) assigns 18–22 shots to different parts of the flower. Each vertex of the [petals and pollen](./src/botany.js) has a matching [particle](./src/particles.js). The [silk shader](./src/silk.js) uses that particle’s arrival time and position to reveal the surface.
@@ -43,7 +53,7 @@ The production site is in `dist/`. [GitHub Actions](./.github/workflows/pages.ym
 
 ## Browser checks
 
-Use an installed Chrome or run `npx playwright install chromium` once. The sequence test captures four stages in landscape and portrait under `artifacts/sequence/` when Chrome or Chromium is installed. The browser checks exercise the production build through its form, including the WebGL sequence, keyboard and pointer rotation, PNG downloads, fallback, reduced motion, accessibility scans and the original garden.
+Use an installed Chrome or run `npx playwright install chromium` once. The sequence test captures four stages in landscape and portrait under `artifacts/sequence/` when Chrome or Chromium is installed. It also checks all nine choices in 3D and in the illustrated view, including the thumbnail strip, keyboard and wheel navigation, tap selection, accessibility and a named PNG download. The browser checks exercise the production build through its form, including the WebGL sequence, keyboard and pointer rotation, PNG downloads, fallback, reduced motion, accessibility scans and the original garden.
 
 ```sh
 npm run build
