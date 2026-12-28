@@ -1,0 +1,27 @@
+{
+  "name": "glyphbloom",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Draw a name into a vortex and grow a personal flower in 3D.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource/instrument-serif": "6.0.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.3",
+    "playwright": "1.66.1",
+    "vite": "8.4.6"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

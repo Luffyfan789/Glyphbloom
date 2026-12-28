@@ -1,30 +1,96 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" href="img/flowers.png" type="image/x-icon">
-    <title>Flowers</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100b16">
+  <meta name="description" content="Turn a name into a 3D flower. Watch the letters swirl into petals, rotate the bloom and save a personal print with Glyphbloom.">
+  <meta property="og:title" content="Glyphbloom — Your name, in bloom">
+  <meta property="og:description" content="A personal flower grown from the letters of a name.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://luffyfan789.github.io/Glyphbloom/preview.jpg">
+  <meta property="og:image:alt" content="A purple silk flower with gold stamens beside the words Your name, in bloom.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>Glyphbloom — Your name, in bloom</title>
 </head>
-<body>
-    <div class="greetings">
-    <!-- silahkan menambah kata sesuai keinginan dengan <span>text...</span -->
-        <span>H</span>
-        <span>A</span>
-        <span>L</span>
-        <span>L</span>
-        <span>O</span>
-    </div>
-    <div class="description">
-        <span>Aku ada hadiah spesial buat kamu!!</span>
-    </div>
-    <div class="button">
-        <button>
-            <a href="flower.html">Klik disini</a>
-        </button>
-        
-    </div>
+<body data-view="home">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6.5-6.5L20 12l-6.5 6.5"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13" stroke-width="2.7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1.4v5.5m-1.9 0h3.8M12 7.5v.2" stroke-width="1.8"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h1.5C11 6 12 18 18 18h3m-3-3 3 3-3 3M3 18h1.5c2.3 0 4-1.6 5.5-3.6M14.2 9C15.5 7.2 16.5 6 18 6h3m-3-3 3 3-3 3"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M4.4 10A7.8 7.8 0 1 1 6 17m-2-7V4m0 6h6"/></symbol>
+    <symbol id="rotate" viewBox="0 0 24 24"><path d="M5 9.5C3.2 10.3 2 11.6 2 13c0 3 4.5 5 10 5s10-2 10-5-4.5-5-10-5H9m3-3-3 3 3 3"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  </svg>
+  <div class="wash" aria-hidden="true"></div>
+  <header>
+    <a class="brand" href="./" aria-label="Glyphbloom home"><img src="./mark.svg" alt="" width="40" height="40">Glyphbloom</a>
+    <nav aria-label="Experience">
+      <button id="about" class="minor"><svg aria-hidden="true"><use href="#info"/></svg>How it works</button>
+      <button id="motion" class="circle" type="button" aria-label="Pause motion" title="Pause motion">
+        <svg aria-hidden="true"><use href="#pause"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section class="copy" aria-label="Flower maker">
+      <div id="home">
+        <h1>Your name,<br><em>in bloom.</em></h1>
+        <p class="intro">Turn any name into a one-of-a-kind <span class="dimension">3D </span>flower.<br class="wide-break"> Try yours or someone you love.</p>
+        <form novalidate>
+          <div class="entry">
+            <div class="field">
+              <input id="name" type="text" placeholder=" " dir="auto" required maxlength="384" autocapitalize="words" autocomplete="off" spellcheck="false" aria-describedby="error" enterkeyhint="go">
+              <label for="name">Enter a name</label>
+            </div>
+            <button id="submit" class="action" type="submit" disabled>Bloom <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+          <p id="error" role="alert"></p>
+          <button id="surprise" class="minor" type="button" disabled><svg aria-hidden="true"><use href="#shuffle"/></svg>Surprise me</button>
+        </form>
+      </div>
+      <div id="growing" hidden>
+        <h1 tabindex="-1">Growing<br><em>your flower.</em></h1>
+        <button class="minor" id="skip">Skip animation <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <div id="result" hidden>
+        <h1 tabindex="-1"><bdi id="dedication"></bdi><em>in bloom.</em></h1>
+        <p id="description" class="intro"></p>
+        <div class="result-actions">
+          <button id="save" class="action"><svg aria-hidden="true"><use href="#download"/></svg><span>Save flower</span></button>
+          <button id="replay" class="minor"><svg aria-hidden="true"><use href="#return"/></svg>Replay</button>
+        </div>
+        <button class="minor" id="again"><svg class="back" aria-hidden="true"><use href="#arrow"/></svg>Grow another</button>
+        <p id="save-status" role="status"></p>
+      </div>
+      <noscript>JavaScript is needed to grow a custom flower. <a href="./flower.html">Visit the original garden</a>.</noscript>
+    </section>
+    <section class="art" aria-label="Flower viewer">
+      <div id="stage" tabindex="0" role="img" aria-label="Loading a flower" aria-describedby="rotate-help"></div>
+      <div id="controls">
+        <button id="left" class="turn" aria-label="Rotate left" title="Rotate left"><svg aria-hidden="true"><use href="#rotate"/></svg></button>
+        <span id="rotate-help">Drag to rotate</span>
+        <button id="right" class="turn" aria-label="Rotate right" title="Rotate right"><svg class="back" aria-hidden="true"><use href="#rotate"/></svg></button>
+        <button id="reset" class="minor" hidden><svg aria-hidden="true"><use href="#return"/></svg>Reset view</button>
+      </div>
+    </section>
+  </main>
+  <p id="status" class="sr" role="status" aria-atomic="true"></p>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <button id="close-about" class="circle" aria-label="Close" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <img src="./mark.svg" alt="" width="50" height="50">
+    <h2 id="about-title">How it <em>works</em></h2>
+    <p>Type a name and choose <strong>Bloom</strong>. Its letters set the color, number of petals, and how each petal curls. The same name always grows the same flower.</p>
+    <p>Drag the flower or use the arrow keys to turn it. Press Home to reset the view. Choose <strong>Save flower</strong> for a print with the name beneath it.</p>
+    <p id="motion-info">Pause motion to skip the swirl and see the finished flower right away.</p>
+    <p>Names stay in this tab. Nothing you type is uploaded or saved by Glyphbloom.</p>
+    <a href="./flower.html">Visit the original garden <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </dialog>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

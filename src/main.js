@@ -1,0 +1,155 @@
+import { createStage } from './stage.js';
+import { cleanName, letters, specimenFor, validationMessage } from './specimen.js';
+import { makePrint } from './print.js';
+
+const get = id => document.getElementById(id);
+const form = document.querySelector('form');
+const input = get('name');
+const host = get('stage');
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+const examples = ['Iris', 'Jasmine', 'Noor', 'Lily', 'Mira', 'Ayla', 'Florence', 'Amara', 'Theo', 'Maya', 'Vera', 'Lyra'];
+
+let current = specimenFor('Luna');
+let motion = !preference.matches;
+let stage;
+
+function view(next) {
+  document.body.dataset.view = next;
+  for (const id of ['home', 'growing', 'result']) get(id).hidden = id !== next;
+  get('controls').hidden = next === 'growing';
+  host.tabIndex = next === 'growing' ? -1 : 0;
+  if (next !== 'home') get(next).querySelector('h1').focus({ preventScroll: true });
+}
+
+function describe() {
+  return current.label + ' · ' + current.petals * current.layers + ' petals · ' + current.layers + ' layers';
+}
+
+function present() {
+  const title = get('dedication');
+  title.textContent = current.name;
+  const count = letters(current.name).length;
+  title.className = count > 16 ? 'longer' : count > 8 ? 'long' : '';
+  get('description').textContent = describe();
+  get('status').textContent = 'Flower ready. ' + describe() + '.';
+  view('result');
+}
+
+function describeArt() {
+  document.documentElement.style.setProperty('--base', current.palette.base);
+  document.documentElement.style.setProperty('--light', current.palette.light);
+  host.setAttribute('aria-label', current.name + ' — ' + describe() + '. Use the arrow keys to rotate and Home to reset.');
+}
+
+function fallback() {
+  get('motion').hidden = true;
+  get('replay').hidden = true;
+  document.querySelector('.dimension').hidden = true;
+  get('motion-info').textContent = 'This browser is showing a still illustration. Use the left and right arrows to rotate the flower.';
+}
+
+function changeMotion(enable) {
+  motion = enable && stage.is3D;
+  stage.setMotion(motion);
+  const text = motion ? 'Pause motion' : 'Enable motion';
+  get('motion').setAttribute('aria-label', text);
+  get('motion').title = text;
+  get('motion').querySelector('use').setAttribute('href', motion ? '#pause' : '#play');
+  get('replay').hidden = !motion;
+}
+
+function toggleReset(show) {
+  get('rotate-help').hidden = show;
+  get('reset').hidden = !show;
+}
+
+function grow(name) {
+  const error = validationMessage(name);
+  get('error').textContent = error;
+  if (error) {
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    return;
+  }
+  current = specimenFor(name);
+  input.blur();
+  get('save-status').textContent = '';
+  toggleReset(false);
+  describeArt();
+  if (stage.show(current, motion)) {
+    get('status').textContent = 'Drawing ' + current.name + ' into a spiral of petals.';
+    view('growing');
+  } else present();
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (stage) grow(input.value);
+});
+input.addEventListener('input', () => {
+  input.removeAttribute('aria-invalid');
+  get('error').textContent = '';
+});
+get('surprise').onclick = () => {
+  const choices = examples.filter(name => name !== current.name);
+  input.value = choices[Math.floor(Math.random() * choices.length)];
+  input.dispatchEvent(new Event('input'));
+  grow(input.value);
+};
+get('again').onclick = () => {
+  view('home');
+  input.focus();
+  input.select();
+};
+get('skip').onclick = () => stage.finish();
+get('replay').onclick = () => grow(current.name);
+get('about').onclick = () => get('about-dialog').showModal();
+get('close-about').onclick = () => get('about-dialog').close();
+get('about-dialog').addEventListener('close', () => get('about').focus({ preventScroll: true }));
+get('about-dialog').addEventListener('click', event => {
+  if (event.target !== event.currentTarget) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  if (event.clientX < rect.x || event.clientX > rect.right ||
+      event.clientY < rect.y || event.clientY > rect.bottom) event.currentTarget.close();
+});
+get('save').onclick = async () => {
+  const button = get('save');
+  const selected = current;
+  try {
+    button.disabled = true;
+    button.querySelector('span').textContent = 'Preparing…';
+    get('save-status').textContent = '';
+    const png = await makePrint(stage.capture(), selected);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(png);
+    const filename = cleanName(selected.name).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+    link.download = 'Glyphbloom-' + (Array.from(filename).slice(0, 45).join('') || selected.label) + '.png';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  } catch {
+    get('save-status').textContent = 'Couldn’t create your print. Please try saving again.';
+  } finally {
+    button.querySelector('span').textContent = 'Save flower';
+    button.disabled = false;
+  }
+};
+
+async function start() {
+  describeArt();
+  stage = await createStage(host, current, present, fallback);
+  changeMotion(motion);
+  preference.addEventListener('change', event => changeMotion(!event.matches));
+  get('motion').onclick = () => changeMotion(!motion);
+  get('left').onclick = () => { stage.rotate(-.36); toggleReset(true); };
+  get('right').onclick = () => { stage.rotate(.36); toggleReset(true); };
+  get('reset').onclick = () => { stage.reset(); toggleReset(false); host.focus({ preventScroll: true }); };
+  host.addEventListener('pointermove', e => { if (e.buttons && host.hasPointerCapture(e.pointerId)) toggleReset(true); });
+  host.addEventListener('keydown', e => {
+    if (e.key.startsWith('Arrow')) toggleReset(true);
+    else if (e.key === 'Home' || e.key === 'Enter') toggleReset(false);
+  });
+  get('submit').disabled = get('surprise').disabled = false;
+}
+start();

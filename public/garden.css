@@ -1,0 +1,32 @@
+.garden {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  justify-content: center;
+  align-items: flex-end;
+}
+[hidden] { display: none !important }
+nav {
+  position: fixed;
+  inset: 16px 20px auto;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+}
+nav a, nav button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 13px;
+  background: #140920c7;
+  border: 1px solid #ffe6f048;
+  color: #fff1fa;
+  border-radius: 32px;
+  text-decoration: none;
+  font: 500 15px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+nav :focus-visible { outline: 2px solid #ffd7b2; outline-offset: 3px }
+.still *, .still *::before, .still *::after {
+  animation: none !important;
+}
