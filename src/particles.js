@@ -77,7 +77,9 @@ const streamVertex = /* glsl */ `
     #ifdef TRAIL
       now -= lag;
     #endif
-    float t = (now - timing.x + flight) / flight;
+    // Both ends of a streak must enter and leave together. Its young tail
+    // waits at the launch point instead of connecting to the clip sentinel.
+    float t = max(0., (now - timing.x + flight) / flight);
     float age = now - timing.y;
     gl_Position = vec4(2.,2.,2.,1.);
     gl_PointSize = 1.;
@@ -87,7 +89,7 @@ const streamVertex = /* glsl */ `
       inkUV = uv;
       if (t > .65) return;
     #endif
-    if (t <= 0. || age > .24) return;
+    if (elapsed <= timing.x - flight || elapsed > timing.y + .24) return;
 
     float shot = floor((timing.x - firstHit) / spacing + .5);
     vec2 edge = 4.4 / vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
