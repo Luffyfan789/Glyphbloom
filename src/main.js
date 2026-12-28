@@ -42,6 +42,7 @@ function describeArt() {
 }
 
 function fallback() {
+  document.body.dataset.motion = 'off';
   get('motion').hidden = true;
   get('replay').hidden = true;
   document.querySelector('.dimension').hidden = true;
@@ -50,6 +51,7 @@ function fallback() {
 
 function changeMotion(enable) {
   motion = enable && stage.is3D;
+  document.body.dataset.motion = motion ? 'on' : 'off';
   stage.setMotion(motion);
   const text = motion ? 'Pause motion' : 'Enable motion';
   get('motion').setAttribute('aria-label', text);

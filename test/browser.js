@@ -66,6 +66,19 @@ async function enter(page, name) {
   await page.getByLabel('Enter a name').fill(name);
   await page.getByLabel('Enter a name').press('Enter');
 }
+async function centeredSequence(page) {
+  await page.waitForSelector('#growing:visible');
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#stage').getBoundingClientRect();
+    const centered = Math.abs(box.left + box.width / 2 - innerWidth / 2) < 2 &&
+      Math.abs(box.top + box.height / 2 - innerHeight / 2) < 2;
+    return centered || document.body.dataset.view === 'result';
+  });
+  assert.equal(await page.locator('body').getAttribute('data-view'), 'growing', 'The vortex reached the center');
+  assert.ok(await page.locator('#skip').isVisible());
+  assert.ok(await page.locator('#controls').isHidden());
+}
+
 async function result(page, name) {
   await page.waitForSelector('#result:visible');
   const s = specimenFor(name);
@@ -108,12 +121,13 @@ async function desktop() {
     });
   });
   await enter(page, '  Mira  ');
-  await page.waitForSelector('#growing:visible');
+  await centeredSequence(page);
   await result(page, 'Mira');
   const frames = await page.evaluate(() => window.samples);
   assert.ok(frames.length >= 48, 'The full sequence should render at least 48 frames');
   const seconds = (frames.at(-1) - frames[0]) / 1000;
   console.log('✓ WebGL sequence · ' + frames.length + ' animation frames in ' + seconds.toFixed(2) + ' s');
+  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
   await audit(page, 'result');
 
   const stage = page.locator('#stage');
@@ -193,15 +207,20 @@ async function mobile() {
     if (width === 375) await audit(page, 'mobile · right-to-left name');
     await page.locator('#again').click();
   }
-  await page.setViewportSize({ width: 390, height: 844 });
+  // A very short phone can scroll. Its viewport and page centers differ.
+  await page.setViewportSize({ width: 320, height: 480 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForSelector('#motion[aria-label="Pause motion"]');
   await enter(page, 'Iris');
-  await page.waitForSelector('#growing:visible');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await centeredSequence(page);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.ok(await page.evaluate(() => scrollY > 0));
+  await centeredSequence(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await result(page, 'Iris');
   assert.ok(await page.locator('#replay').isHidden());
-  console.log('✓ seven viewports · reduced motion, Unicode and live preference changes');
+  console.log('✓ eight viewports · scroll, reduced motion, Unicode and live preference changes');
   await page.close();
 }
 
