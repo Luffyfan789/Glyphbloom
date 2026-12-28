@@ -92,11 +92,13 @@ em { color: var(--blush); letter-spacing: -.025em; padding-right: .07em }
 .flowers::-webkit-scrollbar { display: none }
 .variety {
   flex: 0 0 20%; min-width: 0; height: clamp(56px, 5.25vw, 72px);
-  display: grid; place-items: center; cursor: pointer; position: relative; scroll-snap-align: center;
+  display: block; cursor: pointer; position: relative; scroll-snap-align: center;
   -webkit-tap-highlight-color: transparent;
 }
 .variety::before, .variety::after {
-  content: ''; grid-area: 1 / 1; box-sizing: border-box; aspect-ratio: 1; border-radius: 50%;
+  /* Size against the entire slot, independent of a button's content box. */
+  content: ''; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  box-sizing: border-box; aspect-ratio: 1; border-radius: 50%;
 }
 .variety::before {
   width: min(96%, clamp(51px, 4.9vw, 68px)); border: 1px solid transparent;
