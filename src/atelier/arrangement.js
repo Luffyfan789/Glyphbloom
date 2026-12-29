@@ -1,3 +1,4 @@
+import { house, stemEnd } from './collection.js';
 import { makeBranches } from './florets.js';
 import { randomStream } from '../specimen.js';
 import { add, blend, curve, fabric, rgb, surface, TAU, unit } from './forms.js';
@@ -19,10 +20,29 @@ function leaf(batch, base, direction, width, color, salt, round, rows) {
   });
 }
 
-export function makeStem() {
+export function makeStem(d=house) {
   const batch = fabric();
-  const path = [[.038,-1.93,-.04],[-.056,-.75,.01],[.14,.56,-.087],[0,1.05,.19]];
-  batch.tube(path, u => .024+.014*u, '#638045', 10, 23);
+  // Keep the grip close to the center line. Above the hand the species
+  // diverge, from wiry meadow stems to the broad stalk of the sunflower.
+  const [gauge,bend,color]=({
+    rose:[.023,-.136,'#425737'],sunflower:[.044,.106,'#799138'],
+    lily:[.029,.17,'#508458'],dahlia:[.035,-.11,'#744547'],
+    cornflower:[.017,.21,'#87a377'],poppy:[.018,-.215,'#79915f'],
+    lotus:[.037,.045,'#5d9179'],blossom:[.022,.31,'#754b3d'],
+  })[d.id] || [.024,.14,'#638045'];
+  const path = [[.038,d===house ? -1.93 : stemEnd(d.id),-.04],
+    [bend*-.4,-.75,.01],[bend,.56,-.087],[0,1.05,.19]];
+  batch.tube(path, u => gauge+.014*u,color,10,23);
+  if (d!==house && d.id!=='lotus') {
+    const long=d.id==='lily', woody=d.id==='blossom';
+    for(let i=0;i<(long ? 3 : 2);i++) {
+      const at=curve(...path,.54+.093*i), s=i%2 ? 1 : -1;
+      const twig=woody ? add(at,[s*.221,.254,-.061]) : at;
+      if(woody) batch.tube([at,add(at,[s*.14,.059,0]),add(twig,[0,-.071,0]),twig],.009,color);
+      leaf(batch,twig,[s*(long ? .457 : .326),long ? .695 : .248,-.06],
+        d.id==='sunflower' ? .176 : .067,greens[i],i*1.81,d.id==='sunflower',10);
+    }
+  }
   for (let k = 0; k < 6; k++) {
     const a = k*TAU/6;
     leaf(batch, [0,.922,.113], [.31*cos(a),.15+.24*sin(a),-.081],.076,

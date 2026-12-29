@@ -2,7 +2,7 @@ import { returnAt } from '../volley.js';
 import { blend, clamp, mix, smooth } from './forms.js';
 import { house } from './collection.js';
 import { loop } from './ribbon.js';
-import { paperPoint, waist } from './paper.js';
+import { gripPoint, waist } from './paper.js';
 
 export const studioLength = 12.78;
 export const filmLength = returnAt + studioLength;
@@ -129,8 +129,7 @@ export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0, d = house) {
         // toward the waist before releasing its edge to take the ribbon.
         const sheet = s < 0 ? pieces.leftFold : pieces.rightFold;
         const weight = smooth(4.73,5.11,t) * (1-smooth(6.92+s*.29,7.25+s*.29,t));
-        const [a,b,c] = paperPoint(s,false,.951-.084*sheet.bend,
-          .377-.012*s-.017*sheet.bend,sheet.bend,d);
+        const [a,b,c] = gripPoint(s,sheet.bend,d);
         attach(p,sheet.pose,[a-.012*s,b-.018,c+.046],weight);
         p[6] = mix(p[6],.86,weight);
       }

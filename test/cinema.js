@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { filmLength } from '../src/atelier/choreography.js';
+import { varieties } from '../src/varieties.js';
+import { designFor } from '../src/atelier/collection.js';
 import { readGift } from '../src/gift.js';
 
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -89,11 +91,11 @@ async function frame(page, folder, label) {
 
 // Keep the proof small enough to view directly from a CI log. The source
 // images here are the fixed test dedications, never opened links or input.
-async function contactSheet(page, folder, labels, mobile) {
+async function contactSheet(page, folder, labels, mobile, prefix='') {
   const {readFile}=await import('node:fs/promises');
   const images=await Promise.all(labels.map(label=>readFile(folder+'/'+label+'.jpg','base64')));
   const data=await page.evaluate(async ({images,mobile})=>{
-    const w=mobile?138:262, h=mobile?299:164, cols=mobile?4:3;
+    const w=mobile?138:262, h=mobile?299:164, cols=mobile && images.length>9 ? 4 : 3;
     const c=document.createElement('canvas');
     c.width=cols*w;
     c.height=Math.ceil(images.length/cols)*h;
@@ -108,7 +110,7 @@ async function contactSheet(page, folder, labels, mobile) {
   },{images,mobile});
   if(data.startsWith('data:image/webp')) {
     await writeFile(folder+'/frames.webp',Buffer.from(data.split(',')[1],'base64'));
-    if(process.env.GITHUB_ACTIONS) console.log('Glyphbloom frames '+(mobile?'mobile':'desktop'),data);
+    if(process.env.GITHUB_ACTIONS) console.log('Glyphbloom frames '+prefix+(mobile?'mobile':'desktop'),data);
   }
 }
 
@@ -198,7 +200,7 @@ export async function checkCinema(browser,site,mobile=false) {
     else assert.ok(stats.lit>450,label+' should be visible');
     if(seconds<5.3) assert.equal(stats.corners,0);
     if(label==='shop') assert.ok(stats.sides>500,'Shop lights and window');
-    if(label==='fold'||label==='gift') assert.ok(stats.paper>300,'Emerald paper');
+    if(label==='fold'||label==='gift') assert.ok(stats.paper>300,mobile?'Midnight paper':'Emerald paper');
     if(label==='bow') assert.ok(stats.copper>500,'Satin bow');
     const sinceLast=await page.evaluate(()=>{const n=window.drawCount;window.drawCount=0;return n;});
     draws+=sinceLast;
@@ -254,12 +256,7 @@ export async function checkCinema(browser,site,mobile=false) {
 export async function checkRecipient(browser,site,fallback=false) {
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   const errors=observe(page,site);
-  if (fallback) await page.addInitScript(()=>{
-    const get=HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext=function(kind,...args) {
-      return kind==='webgl2'?null:get.call(this,kind,...args);
-    };
-  });
+  if (fallback) await withoutWebGL(page);
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
       if(window.denyCopy)throw new Error('Unavailable');
@@ -340,5 +337,62 @@ export async function checkRecipient(browser,site,fallback=false) {
   }
   assert.deepEqual(errors,[]);
   console.log('Recipient, PNG, disabled clipboard, layout and axe checks',fallback?'illustration':'WebGL');
+  await page.close();
+}
+
+async function withoutWebGL(page) {
+  await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(kind,...args) {
+      return kind==='webgl2'?null:get.call(this,kind,...args);
+    };
+  });
+}
+
+// Select every bouquet from the real flower strip, returning to the maker
+// through the gift menu each time. Each saved picture must include all
+// three bands, not just the HTML heading floating over a blank canvas.
+export async function checkCollection(browser,site,fallback=false) {
+  const mode=fallback?'canvas':'webgl';
+  const sizes=[{width:960,height:600},{width:390,height:844}];
+  const page=await browser.newPage({viewport:sizes[0],reducedMotion:'reduce'});
+  const errors=observe(page,site), labels=varieties.map(item=>item.id);
+  const folders=['desktop','mobile'].map(key=>'artifacts/collection/'+mode+'/'+key);
+  for(const folder of folders) await mkdir(folder,{recursive:true});
+  if(fallback) await withoutWebGL(page);
+  await ready(page,site);
+  const stage=page.locator('#stage'), visibleCounts=[new Set(),new Set()];
+  for(const [i,id] of labels.entries()) {
+    if(i) await page.getByRole('button',{name:'Next flower'}).press('Enter');
+    assert.equal(await page.locator('[aria-checked=true]').getAttribute('data-variety'),id);
+    await fill(page,'Luna');
+    await view(page,'gift');
+    assert.equal(await page.locator('#recipient').textContent(),'Luna');
+    assert.ok((await stage.getAttribute('aria-label')).includes(designFor(id).description));
+    assert.equal(await page.getByRole('button').count(),1);
+    for(const [j,size] of sizes.entries()) {
+      await page.setViewportSize(size);
+      await page.waitForFunction(()=>{
+        const canvas=document.querySelector('#stage canvas');
+        return canvas.width===innerWidth && canvas.height===innerHeight;
+      });
+      assert.equal(await stage.getAttribute('data-renderer'),mode);
+      const stats=await frame(page,folders[j],id);
+      assert.ok(stats.lit>3000 && stats.peak>175,id+' finished bouquet');
+      visibleCounts[j].add(stats.lit);
+    }
+    await stage.press('ArrowRight');
+    await stage.press('Home');
+    await page.getByRole('button',{name:'Bouquet options',exact:true}).press('Enter');
+    await portrait(page);
+    await page.locator('#new-gift').press('Enter');
+    await view(page,'home');
+    assert.equal(await page.locator('#name').inputValue(),'Luna');
+  }
+  for(const [j,set] of visibleCounts.entries()) {
+    assert.ok(set.size>=8,'The collection should not repeat a single image');
+    await contactSheet(page,folders[j],labels,j===1,mode+'-');
+  }
+  assert.deepEqual(errors,[]);
   await page.close();
 }

@@ -1,4 +1,4 @@
-import { fabric, mix, smooth, TAU, surface } from './forms.js';
+import { fabric, flex, mix, smooth, TAU, surface } from './forms.js';
 import { house } from './collection.js';
 
 const { abs, sin, cos, PI } = Math;
@@ -42,7 +42,7 @@ export function neckline(v, side, lining, d) {
   return Math.min(1.234,cut + (lining ? .176+.056*sin(v*17) : 0));
 }
 
-function hem(v, side, d) {
+export function hem(v, side, d) {
   const t = v*2-1;
   switch(d.id) {
     case 'rose': return .83+.21*(1-t*t);
@@ -101,10 +101,29 @@ export function paperPoint(side, lining, u, v, bend, d=house) {
   return fold(y+(1-bend)*.128*(1-v)*h,side*a,offset,shade,d);
 }
 
+const rows=44, columns=48;
+
+// The animated sheet is made of triangles between three sampled bends.
+// Follow the exact triangle under the pinch, including high-frequency
+// pleats that move away from the analytic surface between samples.
+export function gripPoint(side,bend,d=house) {
+  const u=(.951-.084*bend)*rows, v=(.377-.012*side-.017*bend)*columns;
+  const row=Math.floor(u), col=Math.floor(v);
+  const vertex=(i,j)=>{
+    const poses=[0,.5,1].map(t=>paperPoint(side,false,i/rows,j/columns,t,d));
+    return flex(poses,bend,[0,0,0]);
+  };
+  const f=u-row, g=v-col;
+  const a=vertex(row+1,col), b=vertex(row,col+1);
+  const lower=f+g<=1;
+  const c=lower ? vertex(row,col) : vertex(row+1,col+1);
+  return c.map((n,k)=>n+(a[k]-n)*(lower ? f : 1-g)+(b[k]-n)*(lower ? g : 1-f));
+}
+
 export function wing(side,lining,d=house) {
   const batch = fabric(true);
   const color = d.paper[(lining ? 2 : 0) + (side>0 ? 1 : 0)];
-  batch.grid(44,48,lining ? surface.tissue : surface.wrap,color,(u,v,bend) =>
+  batch.grid(rows,columns,lining ? surface.tissue : surface.wrap,color,(u,v,bend) =>
     paperPoint(side,lining,u,v,bend,d));
   return batch.finish();
 }

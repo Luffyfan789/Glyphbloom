@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
-import { checkCinema, checkRecipient } from './cinema.js';
+import { checkCinema, checkRecipient, checkCollection } from './cinema.js';
 import { preview } from 'vite';
 import { specimenFor } from '../src/specimen.js';
 
@@ -273,6 +273,8 @@ try {
   await checkCinema(browser,site.href,true);
   await checkRecipient(browser,site.href);
   await checkRecipient(browser,site.href,true);
+  await checkCollection(browser,site.href);
+  await checkCollection(browser,site.href,true);
   await desktop();
   await mobile();
   await illustration();

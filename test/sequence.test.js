@@ -3,7 +3,7 @@ import test from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { checkCinema, checkRecipient } from './cinema.js';
+import { checkCinema, checkRecipient, checkCollection } from './cinema.js';
 import { checkPicker } from './picker.js';
 import { build, preview } from 'vite';
 import { firstHit, flight, returnAt, duration } from '../src/volley.js';
@@ -144,8 +144,26 @@ test('shots build the flower on a black viewport in landscape and portrait', {
     await t.test('cinematic portrait bouquet', () => checkCinema(browser,home,true));
     await t.test('recipient, accessibility and WebGL recovery', () => checkRecipient(browser,home));
     await t.test('illustrated gift, link and PNG', () => checkRecipient(browser,home,true));
+    await t.test('nine WebGL gifts on desktop and mobile with 4:5 prints', () => checkCollection(browser,home));
+    await t.test('nine illustrated gifts on desktop and mobile with 4:5 prints', () => checkCollection(browser,home,true));
     await check(960, 600, 'artifacts/sequence');
     await check(390, 780, 'artifacts/sequence/portrait');
+    await t.test('visit the original purple garden and return to the maker', async ()=>{
+      const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      page.on('pageerror',e=>faults.push(e.message));
+      await page.goto(home);
+      await page.waitForSelector('#submit:enabled');
+      await page.locator('#about').press('Enter');
+      await page.locator('#about-dialog a[href="./flower.html"]').press('Enter');
+      await page.waitForSelector('.garden');
+      assert.ok(page.url().endsWith('/flower.html'));
+      assert.equal(await page.locator('.flower__line:visible').count(),3);
+      await page.waitForSelector('body.still #motion:visible');
+      await page.locator('nav a').press('Enter');
+      await page.waitForSelector('#submit:enabled');
+      assert.equal(page.url(),home);
+      await page.close();
+    });
     await t.test('compare nine flowers on desktop', () => checkPicker(browser, site));
     await t.test('browse the illustrated collection on touch screens', () => checkPicker(browser, site, true));
   } finally {

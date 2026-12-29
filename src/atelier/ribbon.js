@@ -9,7 +9,7 @@ const { cos,sin,PI,abs } = Math;
 export function loop(t,side,q,d=house,tier=0) {
   const tension=4*q*(1-q);
   const lean = d.id==='poppy' ? .15 : d.id==='lily' ? -.13 : .048;
-  const slope = d.id==='lotus' ? 0 : d.id==='poppy' ? -.117 : .061;
+  const slope = d.id==='lotus' ? 0 : d.id==='poppy' ? -.071 : .061;
   const reach=.38 + (d.reach-.38)*q + .16*tension - lean*side;
   const rise=d.rise + .13*(1-q) - .092*tension + slope*side;
   const nose=[reach, rise*.59, .287-.13*tension];
@@ -27,7 +27,7 @@ export function loop(t,side,q,d=house,tier=0) {
   return [x*side,y+waist,z];
 }
 
-function tiers(d) {
+export function tiers(d) {
   switch(d.id) {
     case 'rose': return [[.75,.127,.109,.7,d.highlight]];
     case 'sunflower': return [[1.08,.083,.065,.22,d.cord],[.77,.133,.137,.15,d.cord]];
@@ -79,14 +79,16 @@ export function streamer(side,u,b,q,d=house,strand=0) {
     case 'lotus': drape=.47*sin(2.29*u)+.032*sin(7*u); break;
     case 'blossom': drape=.61*u+.137*sin(6*u); break;
   }
-  let x=.04+drape+.51*loose*free+.12*free*sin(q*PI);
-  let y=waist-reach*u+.36*loose*free;
+  const toss=d===house ? .51 : .34;
+  let x=.04+drape+toss*loose*free+.108*free*sin(q*PI);
+  const lift=d===house ? .36*free : .148*free+.077*sin(u*PI);
+  let y=waist-reach*u+loose*lift;
   const twist=.12+.58*sin(7*u+1.26*side)+loose*.78;
   let z=.323+.105*u+.078*sin(7*u+side)+.084*loose*free-.152*loose*sin(u*PI);
   if (strand || d.id==='blossom') {
     const shift=strand===1 ? -.133 : strand===2 ? .127 : 0;
     const emerge=smooth(0,.182,u);
-    x+=shift*u + .07*sin(u*7+strand*1.6)*sin(u*PI);
+    x+=shift*u + .046*sin(u*7+strand*1.6)*sin(u*PI);
     y+=shift*u*side + (d.id==='cornflower' || d.id==='blossom' ? .093*u : 0);
     z=mix(.373,z+.082+.052*strand+.024*cos(u*8+strand),emerge);
     return [side*x,y,z,.94];
@@ -97,9 +99,13 @@ export function streamer(side,u,b,q,d=house,strand=0) {
     mix(.67,1,smooth(0,.37,u))];
 }
 
+export function cords(d) {
+  return ({sunflower:2,blossom:2,cornflower:1,lotus:1})[d.id] || 0;
+}
+
 export function tail(side,d=house) {
   const batch=fabric(true);
-  const n=({sunflower:2,blossom:2,cornflower:1,lotus:1})[d.id] || 0;
+  const n=cords(d);
   const silk=d===house ? (side>0 ? '#f3ab79' : '#e49a6e') : (side>0 ? d.silk : d.highlight);
   for (let k=0; k<=n; k++) {
     const dye=k===0 ? silk : k===1 ? d.cord : d.id==='blossom' ? d.silk : d.cord;

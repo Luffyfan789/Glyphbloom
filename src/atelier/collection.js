@@ -36,21 +36,21 @@ const editions = {
     ['#1b6570','#103348','#b85c27','#ffa762'],
     ['#f17936','#ffaf58','#ffd292','#037771'],
     ['#28455a','#09202f','#b65924','#ffbd62'],
-    [.79,.295,.76,1.05,.19], [.97,.2,5,.2]),
+    [.79,.295,.76,.92,.146], [.97,.2,5,.2]),
 
   dahlia: edition('dahlia',4,
     'ball dahlias, amaranth and plum foliage in a fluted violet collar with a coral rosette',
     ['#8f548f','#582867','#eda5ae','#f4c7af'],
     ['#fc7980','#ffa78e','#ffbe7d','#c84477'],
     ['#bd93cd','#502050','#8c406b','#f6b47c'],
-    [.625,.39,1.38,1.02,-.11], [.95,.49,16,1.55]),
+    [.625,.39,1.38,.972,-.104], [.95,.49,16,1.55]),
 
   cornflower: edition('cornflower',5,
     'lavender, chamomile and wild oats in a linen fan with narrow blue streamers',
     ['#bbd6e6','#83abce','#fffbea','#f6f9f7'],
     ['#3451b5','#678be8','#f4f7ff','#4b6dd8'],
     ['#87b7df','#2f477b','#f3f0de','#c2d6ff'],
-    [.71,.27,.58,1.08,.14], [.79,.26,13,.86]),
+    [.71,.27,.58,.936,.116], [.79,.26,13,.86]),
 
   poppy: edition('poppy',6,
     'seed heads, grasses and field daisies in a folded ivory envelope with a crimson bow',
@@ -71,8 +71,14 @@ const editions = {
     ['#f19fa8','#cd7186','#fee0c5','#fff2dd'],
     ['#b22c54','#f4668f','#ffe5ad','#f9a9b6'],
     ['#ffdccd','#ad4e6b','#ffe3d1','#ffe6ae'],
-    [.665,.325,.58,1.01,-.17], [.945,.325,9,.34]),
+    [.665,.325,.58,.934,-.135], [.945,.325,9,.34]),
 };
+
+// For short parcels the cut stems show beneath the paper. For longer
+// skirts the stems sit just above the shortest point of the hem.
+export function stemEnd(id) {
+  return ({rose:-1.531,lily:-1.502,dahlia:-1.61,lotus:-1.631,blossom:-1.562})[id] || -1.916;
+}
 
 export const house = editions.signature;
 export const designFor = id => Object.hasOwn(editions,id) ? editions[id] : house;

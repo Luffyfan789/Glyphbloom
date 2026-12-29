@@ -67,7 +67,7 @@ function prepareResult() {
 
 function present() {
   get('status').textContent = (cinema ? 'Bouquet ready. ' : 'Flower ready. ') + describe() + '.';
-  if (cinema) host.setAttribute('aria-label', 'Bouquet for ' + current.name + ' with a ' + current.label + ' centerpiece, ' + designFor(current.variety).description + '.');
+  if (cinema) host.setAttribute('aria-label', 'Bouquet for ' + current.name + '. ' + current.label + ' with ' + designFor(current.variety).description + '.');
   view(cinema ? 'gift' : 'result');
 }
 

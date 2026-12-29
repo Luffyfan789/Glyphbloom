@@ -1,3 +1,4 @@
+import { stemEnd } from './collection.js';
 import { randomStream } from '../specimen.js';
 import { add, blend, curve, TAU } from './forms.js';
 
@@ -13,6 +14,7 @@ export function botanicalPlan(specimen) {
   const honey=['#ecc66d','#bc8142','#ffe4a4','#dcac59'];
   const pick=colors=>colors[Math.floor(random()*colors.length)];
   const stemColor=specimen.variety==='blossom' ? '#684334' : '#5e7d53';
+  const cut=stemEnd(specimen.variety);
   const stems=[], blades=[], heads=[];
   const points=(path,r,tint=stemColor)=>{
     stems.push({path,r,tint});
@@ -21,7 +23,7 @@ export function botanicalPlan(specimen) {
   const move=(x,y,z)=>[x+vary(.045),y+vary(.055),z+vary(.045)];
   function stem(end,r=.014,bend=0,tint=stemColor) {
     const [x,y,z]=end;
-    return points([[vary(.247),-1.88+vary(.205),vary(.21)],
+    return points([[vary(.247),cut+vary(.133),vary(.21)],
       [-x*.235,-.88,0],[x*.48+bend+vary(.13),y*.82-.115,z*.56],end],r,tint);
   }
   function twig(start,end,bend,r=.006,tint=stemColor) {

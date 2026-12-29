@@ -1,3 +1,4 @@
+import { paintPlate } from './atelier/plate.js';
 import { paintFallback } from './fallback.js';
 import { randomStream } from './specimen.js';
 
@@ -349,7 +350,8 @@ export function paintKeepsake(canvas, specimen, { angle = 0, paper = false } = {
   c.save();
   c.translate(width / 2, height * .44 - 500 * scale);
   c.scale(scale, scale);
-  bouquet(c, specimen, angle, scale);
+  if (specimen.variety === 'signature') bouquet(c, specimen, angle, scale);
+  else paintPlate(c, specimen, angle, scale);
   c.restore();
   if (paper) inscription(c, specimen.name);
   c.restore();
