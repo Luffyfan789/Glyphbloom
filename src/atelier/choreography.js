@@ -78,10 +78,12 @@ export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0) {
     [8.81,.03,-.731,.23,-.098,-.177,.058,fit(2.05,1.98)],
     [10.07,-.01,-.73,.21,-.057,.066,-.034,fit(2.46,2.11)],
     [11.24,0,-.2,0,.11,.185,-.105,fit(3.05,3.86)],
-    [studioLength,0,0,0,.124,.015,-.046,fit(3.51,5.51)],
+    [studioLength,0,0,0,.124,.015,-.046,fit(3.54,5.58)],
   ]);
+  // Give the tall tips room when turning the arrangement toward the lens.
+  const margin = reveal * (.055*(turn/.62)**2 + .032*(tilt/.255)**2);
   const root = [-x*scale, -y*scale + reveal*(.051*h + .016*breathe), -z*scale,
-    rx+tilt*reveal, ry+(turn+breathe)*reveal, rz+.22*breathe*reveal, scale];
+    rx+tilt*reveal, ry+(turn+breathe)*reveal, rz+.22*breathe*reveal, scale*(1-margin)];
   const pieces = {};
   if (t > .02) {
     const growth = smooth(.02,.92,t);

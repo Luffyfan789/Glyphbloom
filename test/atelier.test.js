@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Euler, Matrix4, Vector3 } from 'three';
 import { performance } from 'node:perf_hooks';
 import { specimenFor } from '../src/specimen.js';
 import { varieties } from '../src/varieties.js';
@@ -123,4 +124,29 @@ test('gift fragments preserve the nine varieties and keep the name out of reques
     '#for=%ff&flower=lily','#for=%E2%80%8B&flower=poppy','#for='+'a'.repeat(33)+'&flower=rose']) {
     assert.equal(readGift(input),null);
   }
+});
+
+test('turning the bouquet keeps the tall foliage and ribbon clear of the frame', () => {
+  const compose = ([x,y,z,a,b,c,s]) => new Matrix4()
+    .makeRotationFromEuler(new Euler(a,b,c,'YXZ'))
+    .scale(new Vector3(s,s,s)).setPosition(x,y,z);
+  const specimen = specimenFor('Iris','lily');
+  const make = props(specimen,true);
+  const points = ['posy','leftFold','rightFold','liningL','liningR','tailL','tailR']
+    .map(key=>make[key]().position.at(-1));
+  const v = new Vector3();
+  let near = 1;
+  for (const aspect of [.42,.64,.8,1,2.16]) {
+    const caption = Math.min(.906,.45+.74*aspect);
+    for (const yaw of [-.62,0,.62]) for (const pitch of [-.255,0,.255]) {
+      const matrix = compose(blocking(studioLength,aspect,2.45,yaw,pitch).root);
+      for (const set of points) for (let i=0; i<set.length; i+=3) {
+        v.fromArray(set,i).applyMatrix4(matrix);
+        const scale = 4.4 / ((4.4-v.z)*2.41*Math.max(1,aspect));
+        const y = .5 - v.y*scale*aspect;
+        near = Math.min(near,.5-Math.abs(v.x)*scale,y,caption-y);
+      }
+    }
+  }
+  assert.ok(near>.018,'The bouquet needs breathing room around its edges');
 });
