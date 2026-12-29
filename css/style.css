@@ -316,3 +316,62 @@ dialog a { margin-top: 21px; color: var(--blush); display: inline-flex; align-it
   button, .entry { border: 1px solid ButtonText }
   .variety[aria-checked="true"]::before { border: 2px solid Highlight }
 }
+
+html[data-opening] { background: black }
+html[data-opening] body { visibility: hidden }
+/* One continuous, edge-to-edge stage from the first shot to the dedication. */
+html:has([data-view="gift"]), html:has(#stage.presenting) { background: #050a0e; overflow: hidden }
+body:has(#stage.presenting) { height: 100dvh; min-height: 0; overflow: hidden }
+#stage.presenting {
+  position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
+  border-radius: 0; touch-action: pinch-zoom; background: #000;
+}
+#stage.presenting[data-renderer="canvas"] {
+  background: radial-gradient(ellipse at 44% 30%,#36373a,#111d24 51%,#04090d 89%);
+}
+[data-view="gift"] header, [data-view="gift"] .wash { display: none }
+[data-view="gift"] main { display: block; height: 100%; min-height: 0 }
+[data-view="gift"] .copy {
+  position: fixed; inset: 0; padding: 0; pointer-events: none; height: 100dvh; width: 100%;
+}
+#gift h1 {
+  position: absolute; top: min(90.6dvh, 45dvh + 74vw); left: 50%; transform: translate(-50%,-50%);
+  display: grid; place-items: center; width: min(90vw, 72rem); height: min(14dvh,31vw);
+  color: #fcebd8; text-align: center; font: italic 400 clamp(1.25rem,min(13vw,8.4dvh),6.8rem)/1.12 var(--display);
+  letter-spacing: -.022em; text-shadow: 0 2px 21px #0009;
+}
+#gift h1 span { display: block; max-width: 100%; min-width: 0; padding-inline: .09em; white-space: nowrap; overflow-wrap: anywhere }
+#options {
+  pointer-events: auto; position: fixed; right: max(15px,2.3vw,env(safe-area-inset-right));
+  top: max(15px,2.8dvh,env(safe-area-inset-top)); color: #fff0db; background-color: #040b1170;
+}
+#options svg { width: 22px; height: 22px }
+#options:hover { border-color: #fcebd8 }
+#gift-menu {
+  width: min(372px,92vw); padding: 18px 24px; background: #0c2021; color: #fff1df;
+  border: 1px solid #fce0a84a; border-radius: 6px; box-shadow: 0 22px 120px #0009;
+}
+#gift-menu::backdrop { background: #01080b80; backdrop-filter: blur(5px) }
+.gift-heading, .gift-nav { display: flex; align-items: center }
+.gift-heading { justify-content: space-between; margin-bottom: 13px }
+#gift-title { font-size: 2.23rem; margin: 0; letter-spacing: -.016em }
+.gift-actions { display: grid; border-block: 1px solid #efcf9938; padding-block: 8px }
+.gift-actions button { justify-content: start; gap: 15px; min-height: 47px; font-size: 1rem }
+.gift-actions svg { color: #f0c888 }
+#gift-menu button:hover { color: #ffda96 }
+#gift-menu p { margin: 10px 0; font-size: .85rem; color: #ceded9; line-height: 1.48 }
+#gift-menu #gift-status { color: #f1cc91 }
+#gift-link { font-size: 1rem; padding: 0 8px; outline: 1px solid #d7b485; height: 43px }
+.gift-nav { font-size: .82rem; justify-content: space-between; gap: 2px }
+.gift-nav .minor { font-size: inherit; color: inherit }
+#gift-motion { margin-left: auto; gap: 5px }
+#gift-motion svg { width: 14px }
+@media (max-width: 360px) {
+  #gift-menu { padding-inline: 15px }
+  .gift-nav { font-size: .78rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="on"] #gift h1 span { animation: appear 1.25s ease both }
+  [data-motion="on"] #options { animation: appear 1s .86s ease backwards }
+  [data-motion="on"] #options:focus-visible { animation: none }
+}

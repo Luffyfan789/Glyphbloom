@@ -1,8 +1,14 @@
 # Glyphbloom
 
-[**Grow a flower →**](https://luffyfan789.github.io/Glyphbloom/) · [Visit the original garden](https://luffyfan789.github.io/Glyphbloom/flower.html)
+[**Make a bouquet**](https://luffyfan789.github.io/Glyphbloom/) · [Single flower](https://luffyfan789.github.io/Glyphbloom/?classic) · [Original purple garden](https://luffyfan789.github.io/Glyphbloom/flower.html)
 
-Pick a flower and enter a name. On a black screen, the same name fires into a tiny vortex again and again. Each impact sends particles to a new part of the flower. Browse the collection with the same name, turn the flower and save an 1800 × 2250 PNG.
+A name fires into a vortex against a black sky. The particles become petals. As the last grain lands, the lights come up in the flower shop. The florist gathers stems around your flower, folds the paper and draws a satin ribbon into a bow. The shop fades, leaving one bouquet and the recipient’s name.
+
+[![A purple flower grows, the florist wraps it in green paper, then ties a copper bow.](./docs/florist-desktop.jpg)](./docs/florist.webp)
+
+[Watch the silent preview](./docs/florist.webp) · [See the portrait sequence](./docs/florist-mobile.jpg)
+
+The previews are offscreen renders from the same geometry, camera paths and shaders. The app animates your own bouquet in real time. The preview files stay out of the site download.
 
 [![Signature, rose, sunflower, tiger lily, dahlia, cornflower, poppy, lotus and cherry blossom](./public/flowers.png)](https://luffyfan789.github.io/Glyphbloom/)
 
@@ -12,7 +18,7 @@ Swipe the strip, scroll the wheel, tap a thumbnail or choose the arrows. On a ke
 
 **Signature** keeps the original flower that the name alone creates. The other [eight varieties](./src/varieties.js) have their own petal outlines, folds and [centers](./src/centers.js). Try a sunflower's spiral disk, a tiger lily's recurved petals or the five notched petals of a cherry blossom.
 
-After blooming, change flowers to compare the same name instantly. **Replay** builds the selected variety from the name again. **Grow another** keeps the flower choice for a new name.
+Use **Bouquet options** (•••) to replay the sequence, save an 1800 × 2250 PNG or copy a link to the gift. **Make another** keeps your last choice. The [single-flower edition](https://luffyfan789.github.io/Glyphbloom/?classic) still lets you compare the same name in different flowers after it blooms.
 
 [![Glyphbloom home page with a purple flower and gold stamens](./public/preview.jpg)](https://luffyfan789.github.io/Glyphbloom/)
 
@@ -22,13 +28,19 @@ In Signature, Mira grows 36 petals in four layers. Try **Rima** to see what happ
 
 - [The name](./src/specimen.js) sets a repeatable seed for the palette, number of layers, petal count, twist and curl. Each letter also contributes to the reach and sweep of individual petals. Case, extra spaces and equivalent Unicode forms give the same flower.
 - [The shooting sequence](./src/volley.js) assigns 18–22 shots to different parts of the flower. Each vertex of the [petals and pollen](./src/botany.js) has a matching [particle](./src/particles.js). The [silk shader](./src/silk.js) uses that particle’s arrival time and position to reveal the surface.
-- [The print](./src/print.js) captures the current angle, adds a ring for each layer and signs it with the name. Names and images stay in the browser unless you choose to save the PNG. There is no upload, analytics service or account.
+- [The florist](./src/atelier/choreography.js) keeps the same 3D blossom under one camera. The hands share a subdivided glove mesh. Their fingertips follow points on the paper and the two ribbon loops as they close and tighten.
+- [The bouquet](./src/atelier/arrangement.js) mixes olive and eucalyptus leaves, small cosmos and baby's breath. A separate stream from the name seed keeps their arrangement repeatable.
+- The keepsake captures the bouquet at the current viewing angle and signs it with the name. [Single-flower prints](./src/print.js) retain the original engraved rings.
+
+## Sending a gift
+
+**Copy gift link** puts the name and variety in the URL fragment. Anyone with that link can see them. The recipient opens straight into the sequence. Browsers omit fragments from requests to the site, but a link can be visible in browser history and to anyone you share it with. Glyphbloom has no analytics, accounts or upload service.
 
 ## Controls
 
 Choose **Bloom** or press Enter. **Surprise me** picks an example. Click or tab to the flower and use the arrow keys to turn it, or press Home to reset. The rotation buttons work without dragging.
 
-**Pause motion** skips the swirl and stops the flower's drift. A reduced-motion preference starts in this mode. Tap anywhere or press Escape during creation to skip a single animation. Choose **Replay** to fire the name again. Browsers without WebGL 2 get a rotatable illustration with the same palette, petal count and print option.
+**Pause motion** goes directly to the finished piece and stops its drift. A reduced-motion preference starts in this mode. Tap anywhere or press Escape to skip one animation. Tab to **Bouquet options** to replay or turn the bouquet without dragging. A browser without WebGL 2 gets an [illustrated bouquet](./src/keepsake.js) with the same central flower, palette and print option. The experience is silent.
 
 ## Run locally
 
@@ -65,5 +77,7 @@ SITE_URL=https://luffyfan789.github.io/Glyphbloom/ npm run test:browser
 ## Roots
 
 Glyphbloom began as **Flower-lily-purple**, a little garden made for someone special. The [original CSS garden](./public/flower.html) is still here, with its [CodePen credit](https://codepen.io/mdusmanansari/pen/BamepLe) and [Sass source](./scss/main.scss).
+
+The florist's gloves, stems, petals, folded wrap, gilded sprig, satin bow and motion are original procedural artwork for Glyphbloom. The [shop backdrop](./public/atelier.webp) is an original image generated for this project with OpenAI Image Generation. The scene uses it as a lit background plate. No third-party models or audio are loaded.
 
 The [third-party notices](./public/notices/) cover Three.js, Instrument Serif and DM Sans.

@@ -10,7 +10,7 @@ export function makePicker(container, host, onChange) {
   const wrap = i => (i % n + n) % n;
   const buttons = [];
   let selected = 0, timer, target, wheel = 0, lastWheel = 0;
-  const active = () => document.body.dataset.view !== 'growing' && rail.clientWidth > 0;
+  const active = () => ['home','result'].includes(document.body.dataset.view) && rail.clientWidth > 0;
 
   for (let slot = -copies; slot < n + copies; slot++) {
     const index = wrap(slot);
@@ -118,6 +118,14 @@ export function makePicker(container, host, onChange) {
   new ResizeObserver(align).observe(rail);
   return {
     align,
+    select(id) {
+      const index = varieties.findIndex(item => item.id === id);
+      if (index >= 0) {
+        selected = index;
+        paint();
+        align();
+      }
+    },
     selection() {
       // If Bloom or Save follows a swipe before scrollend, use the visible flower.
       if (target == null) settle();

@@ -1,17 +1,20 @@
 import { createIllustration, paintFallback } from './fallback.js';
+import { inscription, paintKeepsake } from './keepsake.js';
+import { filmLength } from './atelier/choreography.js';
 import { duration, returnAt } from './volley.js';
 
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export async function createStage(host, initial, onFinish, onFallback) {
   let canvas = document.createElement('canvas');
-  let scene, illustration, frame, last = 0, active = false, motion = false, drag;
-  let specimen = initial;
+  let scene, illustration, observer, frame, last = 0, active = false, motion = false, drag;
+  let specimen = initial, cinema = false, end = duration;
+  let slowFrames = 0, economical = false;
   const state = { elapsed: duration, clock: 0, turn: 0, tilt: 0, animated: false, frame: null };
   host.replaceChildren(canvas);
 
   function draw() {
-    if (active && scene && state.elapsed >= returnAt) {
+    if (active && !cinema && scene && state.elapsed >= returnAt) {
       // The normal viewer retains its layout even when its canvas fills the
       // viewport. Re-read it for the short return trip in case the user scrolled.
       const box = host.getBoundingClientRect();
@@ -22,13 +25,16 @@ export async function createStage(host, initial, onFinish, onFallback) {
         scale: Math.min(box.width,box.height) / Math.min(view.width,view.height),
       };
     }
-    if (scene) scene.draw(state);
+    if (scene) {
+      try { scene.draw(state); }
+      catch { useFallback(); }
+    } else if (cinema) paintKeepsake(canvas,specimen,{ angle: state.turn });
     else illustration(specimen, state.turn);
   }
 
   function resize() {
     const w = Math.max(1,canvas.clientWidth), h = Math.max(1,canvas.clientHeight);
-    const scale = Math.min(2, window.devicePixelRatio || 1, 1550 / Math.max(w,h));
+    const scale = Math.min(2, window.devicePixelRatio || 1, (economical && active && cinema ? 1040 : 1550) / Math.max(w,h));
     const width = Math.max(1, Math.round(w * scale));
     const height = Math.max(1, Math.round(h * scale));
     if (scene) scene.resize(width, height);
@@ -44,12 +50,22 @@ export async function createStage(host, initial, onFinish, onFallback) {
   }
   function tick(now) {
     frame = 0;
+    // Keep the resting portrait economical without slowing down a replay.
+    if (cinema && !active && now-last < 32) return schedule();
     const dt = last ? Math.min(.1, (now - last) / 1000) : 0;
     last = now;
     if (!drag) state.clock += dt;
     if (active) {
-      state.elapsed = Math.min(duration, state.elapsed + dt);
-      if (state.elapsed === duration) return finish();
+      state.elapsed = Math.min(end, state.elapsed + dt);
+      if (state.elapsed === end) return finish();
+      if (cinema && !economical) {
+        slowFrames = Math.max(0, slowFrames + (dt > .045 ? 1 : -1));
+        if (slowFrames > 13) {
+          economical = true;
+          resize();
+          return schedule();
+        }
+      }
     }
     draw();
     schedule();
@@ -58,7 +74,7 @@ export async function createStage(host, initial, onFinish, onFallback) {
     const pending = active;
     active = false;
     state.frame = null;
-    state.elapsed = duration;
+    state.elapsed = end;
     host.classList.remove('creating');
     if (pending) {
       onFinish();
@@ -76,6 +92,8 @@ export async function createStage(host, initial, onFinish, onFallback) {
     } else schedule();
   }
   function useFallback() {
+    if (illustration) return;
+    if (scene) observer?.unobserve(canvas);
     scene?.dispose();
     scene = null;
     canvas = document.createElement('canvas');
@@ -104,7 +122,7 @@ export async function createStage(host, initial, onFinish, onFallback) {
   }
   if (!scene) useFallback();
   else resize();
-  const observer = new ResizeObserver(resize);
+  observer = new ResizeObserver(resize);
   observer.observe(host);
   if (scene) observer.observe(canvas);
   document.addEventListener('visibilitychange', () => {
@@ -114,21 +132,32 @@ export async function createStage(host, initial, onFinish, onFallback) {
     } else schedule();
   });
 
-  function show(next, play) {
+  function show(next, play, bouquet = false) {
     specimen = next;
+    cinema = bouquet;
+    end = cinema ? filmLength : duration;
+    slowFrames = 0;
+    host.classList.toggle('presenting', cinema);
     active = Boolean(play && scene && motion);
-    Object.assign(state, { elapsed: active ? 0 : duration, turn: 0, tilt: 0, clock: 0, frame: null });
+    Object.assign(state, { elapsed: active ? 0 : end, turn: 0, tilt: 0, clock: 0, frame: null });
     drag = null;
     host.classList.toggle('creating', active);
-    scene?.setFlower(specimen, active);
+    try { scene?.setFlower(specimen, active, cinema); }
+    catch { useFallback(); }
     resize();
     schedule();
     return active;
   }
   function rotate(horizontal, vertical = 0) {
     if (active) return;
-    state.turn += (scene || horizontal) ? horizontal : vertical;
-    if (scene) state.tilt = clamp(state.tilt + vertical, -.9, 1.35);
+    if (cinema) {
+      const limit = scene ? .62 : .135;
+      state.turn = clamp(state.turn + (horizontal || (!scene ? vertical : 0)), -limit, limit);
+      state.tilt = clamp(state.tilt + vertical,-.255,.255);
+    } else {
+      state.turn += (scene || horizontal) ? horizontal : vertical;
+      if (scene) state.tilt = clamp(state.tilt + vertical, -.9, 1.35);
+    }
     draw();
   }
   function reset() {
@@ -166,8 +195,20 @@ export async function createStage(host, initial, onFinish, onFallback) {
   });
 
   function capture() {
-    if (scene) return scene.capture();
+    if (scene) {
+      try {
+        const canvas = scene.capture();
+        if (cinema) inscription(canvas.getContext('2d'),specimen.name);
+        return canvas;
+      } catch {
+        // A device may allow a small live frame but no large drawing buffer.
+      }
+    }
     const artwork = document.createElement('canvas');
+    if (cinema) {
+      paintKeepsake(artwork,specimen,{angle:clamp(state.turn,-.135,.135),paper:true});
+      return artwork;
+    }
     artwork.width = artwork.height = 1800;
     paintFallback(artwork, specimen, state.turn);
     return artwork;

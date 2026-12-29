@@ -8,6 +8,7 @@ import { specimenFor } from '../src/specimen.js';
 // Run against dist/ by default. SITE_URL exercises the same flows after deployment.
 const server = process.env.SITE_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const site = new URL(process.env.SITE_URL || server.resolvedUrls.local[0]);
+const classic = new URL('?classic',site).href;
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const options = { headless: true, timeout: 120000 };
 if (process.env.BROWSER_EXECUTABLE) options.executablePath = process.env.BROWSER_EXECUTABLE;
@@ -31,7 +32,7 @@ async function open({ width = 1280, height = 800, still = false, fallback = fals
   page.on('request', request => {
     const url = new URL(request.url());
     if (/^https?:$/.test(url.protocol) &&
-        (request.method() !== 'GET' || url.origin !== site.origin || url.search || !url.pathname.startsWith(site.pathname))) {
+        (request.method() !== 'GET' || url.origin !== site.origin || (url.search && (request.resourceType() !== 'document' || url.href !== classic)) || !url.pathname.startsWith(site.pathname))) {
       faults.push('Unexpected network request ' + request.url());
     }
   });
@@ -43,7 +44,7 @@ async function open({ width = 1280, height = 800, still = false, fallback = fals
       };
     });
   }
-  await page.goto(site.href);
+  await page.goto(classic);
   await page.waitForSelector('#submit:enabled');
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator('#stage').getAttribute('data-renderer'), fallback ? 'canvas' : 'webgl');
@@ -93,7 +94,7 @@ async function result(page, name) {
   assert.equal(await page.locator('#dedication').textContent(), s.name);
   assert.equal(await page.locator('#description').textContent(),
     s.label + ' · ' + s.petals * s.layers + ' petals · ' + s.layers + ' layers');
-  assert.equal(page.url(), site.href);
+  assert.equal(page.url(), classic);
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
 }
 
@@ -250,7 +251,7 @@ async function illustration() {
   assert.ok(before === await image(), 'Reset restores the cached illustration');
   await downloadPrint(page);
   await page.locator('#about').click();
-  await page.locator('dialog a').click();
+  await page.locator('#about-dialog a[href="./flower.html"]').click();
   await page.waitForSelector('.garden');
   assert.ok(page.url().endsWith('/flower.html'));
   await page.locator('#motion').click();

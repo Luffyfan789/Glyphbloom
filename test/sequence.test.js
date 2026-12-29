@@ -126,13 +126,14 @@ async function check(width, height, folder) {
 }
 
 test('shots build the flower on a black viewport in landscape and portrait', {
-  timeout: 300000,
-  skip: !hasBrowser && 'Install Chromium with npx playwright install chromium to run the frame test',
+  timeout: 465000,
+  skip: !process.env.CI && !hasBrowser && 'Install Chromium with npx playwright install chromium to run the frame test',
 }, async t => {
   const outDir = 'artifacts/sequence-build';
   await build({ build: { outDir }, logLevel: 'warn' });
   const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
-  site = server.resolvedUrls.local[0];
+  const home = server.resolvedUrls.local[0];
+  site = home + '?classic';
   try {
     const options = { headless: true };
     if (!existsSync(chromium.executablePath())) options.channel = 'chrome';

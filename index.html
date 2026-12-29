@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#100b16">
-  <meta name="description" content="Turn a name into a 3D flower. Watch the letters swirl into petals, rotate the bloom and save a personal print with Glyphbloom.">
+  <meta name="description" content="Watch a name become a flower. A florist gathers the stems, folds the paper and ties a satin bow for someone you choose.">
   <meta property="og:title" content="Glyphbloom — Your name, in bloom">
   <meta property="og:description" content="A personal flower grown from the letters of a name.">
   <meta property="og:type" content="website">
@@ -12,6 +12,13 @@
   <meta property="og:image:alt" content="A purple silk flower with gold stamens beside the words Your name, in bloom.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <script>
+    // Don't flash the maker interface when a recipient opens a dedication.
+    if (location.hash.startsWith('#for=') && !new URLSearchParams(location.search).has('classic')) {
+      document.documentElement.dataset.opening = '';
+      setTimeout(() => { delete document.documentElement.dataset.opening; }, 8000);
+    }
+  </script>
   <link rel="stylesheet" href="./css/style.css">
   <title>Glyphbloom — Your name, in bloom</title>
 </head>
@@ -26,6 +33,8 @@
     <symbol id="return" viewBox="0 0 24 24"><path d="M4.4 10A7.8 7.8 0 1 1 6 17m-2-7V4m0 6h6"/></symbol>
     <symbol id="rotate" viewBox="0 0 24 24"><path d="M5 9.5C3.2 10.3 2 11.6 2 13c0 3 4.5 5 10 5s10-2 10-5-4.5-5-10-5H9m3-3-3 3 3 3"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="3"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-9 2-2 2a5 5 0 0 0 7 7l3-3m-4-10 3-3a5 5 0 0 1 7 7l-2 2"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
   </svg>
   <div class="wash" aria-hidden="true"></div>
@@ -42,7 +51,7 @@
     <section class="copy" aria-label="Flower maker">
       <div id="home">
         <h1>Your name,<br><em>in bloom.</em></h1>
-        <p class="intro">Choose a flower. Your name shapes the petals.</p>
+        <p class="intro">Choose a flower. A name shapes the petals.</p>
         <div id="picker" hidden>
           <div class="picker-row">
             <button type="button" class="previous" aria-label="Previous flower">
@@ -74,6 +83,13 @@
         <h1 class="sr" tabindex="-1">Growing your flower</h1>
         <button class="minor" id="skip">Skip animation <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
+      <div id="gift" hidden>
+        <h1 tabindex="-1"><span>For <bdi id="recipient"></bdi></span></h1>
+        <button id="options" class="circle" aria-label="Bouquet options" aria-haspopup="dialog" aria-controls="gift-menu" title="Bouquet options">
+          <svg aria-hidden="true"><use href="#more"/></svg>
+        </button>
+        <span class="sr" id="gift-help">Use the arrow keys to turn the bouquet and Home to center it. Open Bouquet options to replay, save, copy the link or make another.</span>
+      </div>
       <div id="result" hidden>
         <h1 tabindex="-1"><bdi id="dedication"></bdi><em>in bloom.</em></h1>
         <p id="description" class="intro"></p>
@@ -97,15 +113,37 @@
     </section>
   </main>
   <p id="status" class="sr" role="status" aria-atomic="true"></p>
+  <dialog id="gift-menu" aria-labelledby="gift-title">
+    <div class="gift-heading">
+      <h2 id="gift-title">Your bouquet</h2>
+      <button id="close-gift" class="circle" aria-label="Close bouquet options" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="gift-actions">
+      <button id="play-gift"><svg aria-hidden="true"><use href="#return"/></svg>Replay</button>
+      <button id="print-gift"><svg aria-hidden="true"><use href="#download"/></svg><span>Save bouquet</span></button>
+      <button id="copy-gift" aria-describedby="copy-info"><svg aria-hidden="true"><use href="#link"/></svg>Copy gift link</button>
+      <button id="new-gift"><svg class="back" aria-hidden="true"><use href="#arrow"/></svg>Make another</button>
+    </div>
+    <p id="copy-info">The link includes the name and your flower choice. Anyone with it can open the bouquet.</p>
+    <input id="gift-link" type="text" aria-label="Gift link" readonly hidden>
+    <p id="gift-status" role="status" aria-atomic="true"></p>
+    <div class="gift-nav">
+      <button id="gift-left" class="turn" aria-label="Rotate bouquet left"><svg aria-hidden="true"><use href="#rotate"/></svg></button>
+      <button id="gift-center" class="minor">Center</button>
+      <button id="gift-right" class="turn" aria-label="Rotate bouquet right"><svg class="back" aria-hidden="true"><use href="#rotate"/></svg></button>
+      <button id="gift-motion" class="minor"><svg aria-hidden="true"><use href="#pause"/></svg><span>Pause motion</span></button>
+    </div>
+  </dialog>
   <dialog id="about-dialog" aria-labelledby="about-title">
     <button id="close-about" class="circle" aria-label="Close" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
     <img src="./mark.svg" alt="" width="50" height="50">
     <h2 id="about-title">How it <em>works</em></h2>
     <p>Swipe through the flowers, tap a bloom or use the arrow keys. <strong>Signature</strong> lets your name choose the shape. The other eight varieties give the petals a distinctive form.</p>
-    <p>Enter a name and choose <strong>Bloom</strong>. When it opens, keep browsing to see the same name in different flowers. Each pairing always grows the same way.</p>
-    <p>Drag the flower or use the arrow keys to turn it. Press Home to reset the view. Choose <strong>Save flower</strong> for a print with the name beneath it.</p>
+    <p id="story-info">Enter a name and choose <strong>Bloom</strong>. A florist gathers the flower, wraps it and ties a bow. Open <strong>Bouquet options</strong> to replay, save a print or copy a gift link.</p>
+    <p>Drag or use the arrow keys to turn your flower. Press Home to center it.</p>
     <p id="motion-info">Each shot sends your name into the vortex and builds part of the flower. Tap the screen or press Escape to skip. Pause motion for an instant result.</p>
-    <p>Names stay in this tab. Nothing you type is uploaded or saved by Glyphbloom.</p>
+    <p>Names are drawn in your browser. Gift links include the name after the # and are only shared when you choose to send them.</p>
+    <a id="edition" href="./?classic">Try the single-flower view <svg aria-hidden="true"><use href="#arrow"/></svg></a><br>
     <a href="./flower.html">Visit the original garden <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </dialog>
   <script type="module" src="./src/main.js"></script>

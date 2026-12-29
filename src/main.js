@@ -1,3 +1,4 @@
+import { readGift, giftLink, fitName } from './gift.js';
 import { makePicker } from './picker.js';
 import { createStage } from './stage.js';
 import { cleanName, letters, specimenFor, validationMessage } from './specimen.js';
@@ -6,6 +7,9 @@ import { makePrint } from './print.js';
 const get = id => document.getElementById(id);
 const form = document.querySelector('form');
 const input = get('name');
+const cinema = !new URLSearchParams(location.search).has('classic');
+const menu = get('gift-menu');
+const heading = get('gift').querySelector('h1');
 const host = get('stage');
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
 const examples = ['Iris', 'Jasmine', 'Noor', 'Lily', 'Mira', 'Ayla', 'Florence', 'Amara', 'Theo', 'Maya', 'Vera', 'Lyra'];
@@ -17,16 +21,24 @@ let stage, picker, entrance;
 function view(next) {
   document.body.dataset.view = next;
   document.querySelector('meta[name="theme-color"]').content = next === 'growing' ? '#000000' : '#100b16';
+  const gift = next === 'gift';
+  if (gift) document.querySelector('meta[name="theme-color"]').content = '#050a0e';
+  get('gift').hidden = !gift;
   get('home').hidden = next !== 'home';
   get('growing').hidden = next !== 'growing';
   // Reserve the exact result layout during the pan back, including long
   // names. Its content remains invisible and inert until the final frame.
-  get('result').hidden = next === 'home';
+  get('result').hidden = cinema || next === 'home';
   get('result').inert = next === 'growing';
-  const before = next === 'home' ? form : document.querySelector('.result-actions');
+  const before = cinema || next === 'home' ? form : document.querySelector('.result-actions');
   if (before.previousElementSibling !== get('picker')) before.before(get('picker'));
-  if (next !== 'growing') picker.align();
-  get('controls').hidden = next === 'growing';
+  if (next === 'home' || next === 'result') picker.align();
+  get('controls').hidden = next === 'growing' || gift;
+  host.setAttribute('aria-describedby', gift ? 'gift-help' : 'rotate-help');
+  if (gift) {
+    fitName(heading);
+    document.fonts.ready.then(() => fitName(heading));
+  }
   host.tabIndex = next === 'growing' ? -1 : 0;
   if (next !== 'home') get(next).querySelector('h1').focus({ preventScroll: true });
 }
@@ -42,6 +54,7 @@ function updateDescription() {
 }
 
 function prepareResult() {
+  get('recipient').textContent = current.name;
   const title = get('dedication');
   title.textContent = current.name;
   const count = letters(current.name).length;
@@ -50,8 +63,8 @@ function prepareResult() {
 }
 
 function present() {
-  get('status').textContent = 'Flower ready. ' + describe() + '.';
-  view('result');
+  get('status').textContent = (cinema ? 'Bouquet ready. ' : 'Flower ready. ') + describe() + '.';
+  view(cinema ? 'gift' : 'result');
 }
 
 function describeArt() {
@@ -61,7 +74,9 @@ function describeArt() {
 }
 
 function fallback() {
+  motion = false;
   document.body.dataset.motion = 'off';
+  get('play-gift').hidden = get('gift-motion').hidden = true;
   get('motion').hidden = true;
   get('replay').hidden = true;
   get('motion-info').textContent = 'This browser is showing a still illustration. Use the left and right arrows to rotate the flower.';
@@ -76,7 +91,9 @@ function changeMotion(enable) {
   get('motion').setAttribute('aria-label', text);
   get('motion').title = text;
   get('motion').querySelector('use').setAttribute('href', motion ? '#pause' : '#play');
-  get('replay').hidden = !motion;
+  get('replay').hidden = get('play-gift').hidden = !motion;
+  get('gift-motion').querySelector('span').textContent = text;
+  get('gift-motion').querySelector('use').setAttribute('href', motion ? '#pause' : '#play');
 }
 
 function toggleReset(show) {
@@ -85,7 +102,7 @@ function toggleReset(show) {
 }
 
 function changeFlower(variety) {
-  if (document.body.dataset.view === 'growing') return;
+  if (!['home','result'].includes(document.body.dataset.view)) return;
   current = specimenFor(current.name, variety);
   toggleReset(false);
   get('save-status').textContent = '';
@@ -100,7 +117,7 @@ function changeFlower(variety) {
   }
 }
 
-function grow(name) {
+function grow(name, variety) {
   const error = validationMessage(name);
   get('error').textContent = error;
   if (error) {
@@ -108,14 +125,14 @@ function grow(name) {
     input.focus();
     return;
   }
-  current = specimenFor(name, picker.selection());
+  current = specimenFor(name, variety || picker.selection());
   prepareResult();
   entrance?.cancel();
   input.blur();
   get('save-status').textContent = '';
   toggleReset(false);
   describeArt();
-  if (stage.show(current, motion)) {
+  if (stage.show(current, motion, cinema)) {
     get('status').textContent = 'Repeated shots of ' + current.name + ' are building the flower. Tap or press Escape to skip.';
     view('growing');
   } else present();
@@ -135,8 +152,14 @@ get('surprise').onclick = () => {
   input.dispatchEvent(new Event('input'));
   grow(input.value);
 };
-get('again').onclick = () => {
+get('again').onclick = get('new-gift').onclick = () => {
+  if (menu.open) menu.close();
+  if (cinema && readGift(location.hash)) history.replaceState(null,'',location.pathname + location.search);
   view('home');
+  if (cinema) {
+    stage.show(current,false);
+    picker.select(current.variety);
+  }
   input.focus();
   input.select();
 };
@@ -154,33 +177,98 @@ get('about-dialog').addEventListener('click', event => {
   if (event.clientX < rect.x || event.clientX > rect.right ||
       event.clientY < rect.y || event.clientY > rect.bottom) event.currentTarget.close();
 });
-get('save').onclick = async () => {
-  const button = get('save');
-  picker.selection(); // Settle an in-progress swipe before capturing the frame.
+get('save').onclick = get('print-gift').onclick = async event => {
+  const button = event.currentTarget;
+  const status = get(cinema ? 'gift-status' : 'save-status');
+  if (!cinema) picker.selection(); // Settle an in-progress swipe before capturing the frame.
   const selected = current;
   try {
     button.disabled = true;
     button.querySelector('span').textContent = 'Preparing…';
-    get('save-status').textContent = '';
-    const png = await makePrint(stage.capture(), selected);
+    status.textContent = '';
+    let png;
+    if (cinema) {
+      await Promise.allSettled([document.fonts.load('italic 400 181px "Instrument Serif"', 'For ' + selected.name)]);
+      if (current !== selected || document.body.dataset.view !== 'gift') return;
+      const artwork = stage.capture();
+      png = await new Promise(resolve => artwork.toBlob(resolve,'image/png'));
+      if (!png) throw new Error('PNG encoding failed');
+    } else png = await makePrint(stage.capture(), selected);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(png);
     const filename = cleanName(selected.name).replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
-    const suffix = selected.variety === 'signature' ? '' : '-' + selected.variety;
+    const suffix = (selected.variety === 'signature' ? '' : '-' + selected.variety) + (cinema ? '-bouquet' : '');
     link.download = 'Glyphbloom-' + (Array.from(filename).slice(0, 45).join('') || selected.label) + suffix + '.png';
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   } catch {
-    get('save-status').textContent = 'Couldn’t create your print. Please try saving again.';
+    status.textContent = 'Couldn’t create your print. Please try saving again.';
   } finally {
-    button.querySelector('span').textContent = 'Save flower';
+    button.querySelector('span').textContent = cinema ? 'Save bouquet' : 'Save flower';
     button.disabled = false;
   }
 };
 
+get('options').onclick = () => {
+  get('gift-link').hidden = true;
+  get('gift-status').textContent = '';
+  menu.showModal();
+};
+get('close-gift').onclick = () => menu.close();
+menu.addEventListener('click', e => {
+  if (e.target !== menu) return;
+  const rect = menu.getBoundingClientRect();
+  if (e.clientX < rect.x || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) menu.close();
+});
+get('play-gift').onclick = () => {
+  menu.close();
+  grow(current.name,current.variety);
+};
+get('gift-motion').onclick = () => changeMotion(!motion);
+for (const [key,amount] of [['left',-.32],['center',0],['right',.32]]) {
+  get('gift-'+key).onclick = () => {
+    menu.close();
+    if (amount) stage.rotate(amount);
+    else stage.reset();
+    host.focus({ preventScroll: true });
+  };
+}
+get('copy-gift').onclick = async () => {
+  const selected = current;
+  const text = giftLink(location.href,selected);
+  const field = get('gift-link');
+  try {
+    await navigator.clipboard.writeText(text);
+    if (current === selected && menu.open) get('gift-status').textContent = 'Gift link copied.';
+  } catch {
+    if (current !== selected || !menu.open) return;
+    field.value = text;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    get('gift-status').textContent = 'Copy the selected link to share your bouquet.';
+  }
+};
+new ResizeObserver(() => fitName(heading)).observe(heading);
+
+function openGift() {
+  const gift = cinema && readGift(location.hash);
+  if (!gift) return;
+  if (menu.open) menu.close();
+  if (get('about-dialog').open) get('about-dialog').close();
+  input.value = gift.name;
+  picker.select(gift.flower);
+  grow(gift.name,gift.flower);
+}
+
 async function start() {
+  if (!cinema) {
+    get('story-info').textContent = 'Enter a name and choose Bloom. Keep browsing to compare flowers or save a personal print.';
+    get('edition').href = './';
+    get('edition').firstChild.textContent = 'Visit the flower shop ';
+  }
   describeArt();
   stage = await createStage(host, current, present, fallback);
   changeMotion(motion);
@@ -197,5 +285,8 @@ async function start() {
     else if (e.key === 'Home' || e.key === 'Enter') toggleReset(false);
   });
   get('submit').disabled = get('surprise').disabled = false;
+  window.addEventListener('hashchange',openGift);
+  delete document.documentElement.dataset.opening;
+  openGift();
 }
 start();
