@@ -55,7 +55,8 @@ async function option(page, id) {
 // Read compositor screenshots, including HTML overlays. A canvas-only test
 // would miss maker UI or a white page painted over a good WebGL frame.
 async function frame(page, folder, label) {
-  const png = await page.screenshot();
+  // A paused film clock leaves the dedication at the start of its CSS fade.
+  const png = await page.screenshot({ animations: label==='gift'?'disabled':'allow' });
   const result = await page.evaluate(async data=>{
     const source = new Image();
     source.src = 'data:image/png;base64,'+data;
@@ -242,7 +243,8 @@ export async function checkCinema(browser,site,mobile=false) {
     await page.clock.fastForward(95);
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.clock.fastForward(100);
-    await page.waitForSelector('#gift:visible');
+    await page.waitForSelector('body[data-view="gift"] #gift h1:visible');
+    assert.equal(await page.locator('#recipient').textContent(),name);
     assert.ok(await page.locator('#play-gift').evaluate(node=>node.hidden));
   }
   assert.deepEqual(errors,[]);

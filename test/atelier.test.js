@@ -137,7 +137,7 @@ test('turning the bouquet keeps the tall foliage and ribbon clear of the frame',
   const v = new Vector3();
   let near = 1;
   for (const aspect of [.42,.64,.8,1,2.16]) {
-    const caption = Math.min(.906,.45+.74*aspect);
+    const caption = Math.min(.906,.45+.82*aspect);
     for (const yaw of [-.62,0,.62]) for (const pitch of [-.255,0,.255]) {
       const matrix = compose(blocking(studioLength,aspect,2.45,yaw,pitch).root);
       for (const set of points) for (let i=0; i<set.length; i+=3) {
