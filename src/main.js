@@ -1,3 +1,4 @@
+import { designFor } from './atelier/collection.js';
 import { readGift, giftLink, fitName } from './gift.js';
 import { makePicker } from './picker.js';
 import { createStage } from './stage.js';
@@ -66,7 +67,7 @@ function prepareResult() {
 
 function present() {
   get('status').textContent = (cinema ? 'Bouquet ready. ' : 'Flower ready. ') + describe() + '.';
-  if (cinema) host.setAttribute('aria-label', 'Bouquet for ' + current.name + ' with a ' + current.label + ' centerpiece, greenery and a satin bow.');
+  if (cinema) host.setAttribute('aria-label', 'Bouquet for ' + current.name + ' with a ' + current.label + ' centerpiece, ' + designFor(current.variety).description + '.');
   view(cinema ? 'gift' : 'result');
 }
 

@@ -1,5 +1,6 @@
 import { returnAt } from '../volley.js';
 import { blend, clamp, mix, smooth } from './forms.js';
+import { house } from './collection.js';
 import { loop } from './ribbon.js';
 import { paperPoint, waist } from './paper.js';
 
@@ -64,7 +65,7 @@ function attach(hand, [x,y,z,rx,ry,rz], [a,b,c], weight) {
 }
 const origin = [0,0,0,0,0,0,1];
 const item = (pose = origin, bend = 1, progress = 1) => ({ pose, bend, progress });
-export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0) {
+export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0, d = house) {
   const w = 2.41*Math.max(1,aspect), h = 2.41*Math.max(1,1/aspect);
   const fit = (width, height) => Math.min(w / width, h / height);
   const open = smooth(0,1.84,t), reveal = smooth(10.41,studioLength,t);
@@ -129,7 +130,7 @@ export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0) {
         const sheet = s < 0 ? pieces.leftFold : pieces.rightFold;
         const weight = smooth(4.73,5.11,t) * (1-smooth(6.92+s*.29,7.25+s*.29,t));
         const [a,b,c] = paperPoint(s,false,.951-.084*sheet.bend,
-          .377-.012*s-.017*sheet.bend,sheet.bend);
+          .377-.012*s-.017*sheet.bend,sheet.bend,d);
         attach(p,sheet.pose,[a-.012*s,b-.018,c+.046],weight);
         p[6] = mix(p[6],.86,weight);
       }
@@ -137,7 +138,7 @@ export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0) {
       // they are drawn out of the knot, stretched and finally let go.
       const grip = smooth(8.72,9.11,t)*(1-smooth(10.32,10.82,t));
       if (grip > 0) {
-        const [a,b,c] = loop(.5,s,tension);
+        const [a,b,c] = loop(.5,s,tension,d);
         p[0] = mix(p[0],-s*.019+a*through,grip);
         p[1] = mix(p[1],mix(waist,b,through)-.021,grip);
         p[2] = mix(p[2],mix(.367,c,through)+.034,grip);

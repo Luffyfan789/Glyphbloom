@@ -3,6 +3,7 @@ import {
   ShaderMaterial, TextureLoader, Vector3,
 } from 'three';
 import { rgb } from '../silk.js';
+import { designFor } from './collection.js';
 import { props } from './studio.js';
 import { flex } from './forms.js';
 import { blocking } from './choreography.js';
@@ -48,6 +49,7 @@ function makePart({ position, uv, dye, index }, contacts) {
 // splice point the root transform exactly cancels the stem's attachment.
 export function makeAtelier(specimen, compact) {
   const root = new Group();
+  const design = designFor(specimen.variety);
   const uniforms = {
     t: { value: 0 }, aspect: { value: 1 }, ready: { value: 0 }, reveal: { value: 0 },
     accent: { value: rgb(specimen.palette.light) }, shop: { value: null },
@@ -62,7 +64,7 @@ export function makeAtelier(specimen, compact) {
   }));
   wall.renderOrder = -100;
   wall.frustumCulled = wall.visible = false;
-  const contacts = { pinchL: { value: new Vector3() }, pinchR: { value: new Vector3() } };
+  const contacts = { pattern: { value: design.pattern }, pinchL: { value: new Vector3() }, pinchR: { value: new Vector3() } };
   const make = props(specimen,compact), queue = Object.keys(make);
   const parts = new Map();
   function prepare(key) {
@@ -78,7 +80,7 @@ export function makeAtelier(specimen, compact) {
     if (queue.length) prepare(queue.shift());
   }
   function frame(t,aspect,idle,turn,tilt,bloom) {
-    const { root: mount, pieces, reveal } = blocking(t,aspect,idle,turn,tilt);
+    const { root: mount, pieces, reveal } = blocking(t,aspect,idle,turn,tilt,design);
     wall.visible = true;
     uniforms.t.value = t;
     uniforms.aspect.value = aspect;

@@ -1,3 +1,4 @@
+import { makeBranches } from './florets.js';
 import { randomStream } from '../specimen.js';
 import { add, blend, curve, fabric, rgb, surface, TAU, unit } from './forms.js';
 
@@ -33,6 +34,7 @@ export function makeStem() {
 // Each branch actually ends at its flower or leaf. The subsidiary blooms
 // are small low-poly whorls authored here, not copies of the main specimen.
 export function makePosy(specimen, compact) {
+  if (specimen.variety !== 'signature') return dress(makeBranches(specimen,compact));
   const rand = randomStream(specimen.seed ^ 0x6f6c6976);
   const batch = fabric();
   const pick = colors => colors[Math.floor(rand()*colors.length)];
@@ -135,9 +137,12 @@ export function makePosy(specimen, compact) {
     leaf(batch,[s*(.072+f*.22),.20+f*.333,.471-f*.213],
       [s*(.25+.23*f),jitter(.34)-.025,.083],.115,pick(sage),i*5,false,9);
   }
+  return dress(batch.finish());
+}
+
+function dress(mesh) {
   // Dress the lowest leaves upwards into the collar. Lift the outer tips
   // instead of clipping them, so the posy can be seen pulled clear of it.
-  const mesh = batch.finish();
   const p = mesh.position[0];
   for (let i = 0; i < p.length; i += 3) {
     const y = p[i+1];

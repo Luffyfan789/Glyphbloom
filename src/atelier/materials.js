@@ -20,7 +20,7 @@ export const clothFragment = /* glsl */ `
   varying vec2 st;
   varying vec3 nView, pView, local;
   varying vec4 paint;
-  uniform float progress;
+  uniform float progress, pattern;
   uniform vec3 pinchL, pinchR;
   float hash(vec2 p) {
     vec3 s = fract(p.xyx * vec3(.1031,.1030,.0973));
@@ -45,6 +45,50 @@ export const clothFragment = /* glsl */ `
     float motif = max(stem,buds);
     return motif * smoothstep(.605,.653,u) * (1.-smoothstep(.88,.926,u));
   }
+  // Foil is registered to the sheet, so the print folds and follows the
+  // crimp. The lily uses facets, the lotus has overlapping water ripples.
+  float printMark(vec2 p) {
+    if (pattern == 0.) return .65*laurel(p);
+    float high = smoothstep(.53,.61,p.x) * (1.-smoothstep(.94,.99,p.x));
+    vec2 q = (p-vec2(.738,.177))*vec2(6.,7.5);
+    if (pattern == 1. || pattern == 4. || pattern == 6.) {
+      float petals = pattern == 4. ? 10. : (pattern == 6. ? 4. : 5.);
+      float a = atan(q.y,q.x+.00001);
+      float r = length(q);
+      float lobes = cos(a*petals);
+      float outer = border(r-.411-.069*lobes,.009);
+      float inner = border(r-.272+.049*cos(petals*a+.84),.008);
+      float core = border(r-.094,.014);
+      float bloom = max(outer,max(.79*inner,core));
+      float line = border(q.y-.12*sin(q.x*3.7),.009)*smoothstep(.41,.64,abs(q.x));
+      return max(bloom,.63*line)*high*.82;
+    }
+    if (pattern == 2.) {
+      return max(laurel(p),.43*laurel(p+vec2(.054,-.062)));
+    }
+    if (pattern == 3.) {
+      vec2 diamond = vec2(q.x+q.y*.16,q.y);
+      float slash = abs(diamond.x)*.67+abs(diamond.y);
+      return high*max(border(slash-.51,.01),.61*border(slash-.287,.013));
+    }
+    if (pattern == 5.) {
+      float check = max(border(fract(p.x*24.)-.5,.024),border(fract(p.y*26.)-.5,.027));
+      return high*(.14*check + .82*laurel(p));
+    }
+    if (pattern == 7.) {
+      vec2 wave = p*vec2(12.,13.);
+      float d = length(vec2(fract(wave.x)-.5,mod(wave.y,2.)));
+      float e = length(vec2(fract(wave.x+.5)-.5,mod(wave.y+1.,2.)));
+      float arc = min(d,e);
+      return high*.42*max(border(arc-.47,.011),.68*border(arc-.36,.009));
+    }
+    vec2 tile = p*vec2(9.,11.);
+    vec2 petal = fract(tile)-.5;
+    float a = atan(petal.y,petal.x+.00001);
+    float rad = length(petal)-.135-.049*cos(5.*a);
+    return .64*high*border(rad,.014)*step(.41,hash(floor(tile)));
+  }
+
   float handShade(vec3 p) {
     vec3 q = local-p;
     q.xy += vec2(-.05,.1);
@@ -86,9 +130,16 @@ export const clothFragment = /* glsl */ `
       float gilt = max(border(u-.993,.004), .65*border(u-.967,.0016));
       if (kind == 2.) {
         gilt = max(gilt, border(side-.993,.003));
-        gilt = max(gilt, .65*laurel(st));
+        float mark = printMark(st);
+        if (pattern == 6.) base *= 1.-.96*mark;
+        else gilt = max(gilt,mark);
       }
       base *= (.86 + .14*u) * (1.+fiber*.099);
+      if (pattern == 2. || pattern == 5.) {
+        base *= .98+.075*hash(floor(st*vec2(148.,258.)));
+      }
+      if (pattern == 5.) gold = vec3(.83,.92,1.);
+      if (pattern == 3.) gold = vec3(1.,.54,.21);
       if (kind == 2.) {
         // Much of the wrap faces away from the key. A soft sidelight
         // defines the edges while the front of the binding falls into shade.
@@ -105,6 +156,11 @@ export const clothFragment = /* glsl */ `
       float spec = .61 * pow(shine,12.) + .33*pow(bounce,24.);
       base *= .92 + .08*cos(8.*v) + thread;
       reflection += vec3(1.,.82,.60) * (spec + .17*stripe + .17*rim + .075);
+      if (pattern == 5.) {
+        float stitch = border(side-.68,.027);
+        reflection += .34*sky*stitch;
+      }
+      if (pattern == 2.) base *= 1.+.089*cos(st.x*137.);
       grain = .039;
     } else if (kind == 5.) {
       reflection += gold*(.13+.82*pow(shine,9.)) + sky*pow(bounce,32.)*.58;
@@ -112,6 +168,14 @@ export const clothFragment = /* glsl */ `
       vec3 transmission = vec3(.124,.076,.059) * (1.-a);
       reflection += transmission + .136*pow(shine,19.) + sky*rim*.137;
       base *= 1.+.045*fiber;
+      if (pattern == 3. || pattern == 6.) {
+        // A cool edge light separates dark leather from the backing sheet.
+        reflection += (.061+.21*rim+.117*pow(shine,8.))*sky;
+      }
+      if (pattern != 0.) {
+        float seam = border(abs(st.y+.32*st.x)-.112,.0024)*smoothstep(.31,.48,st.x);
+        reflection += seam*.116;
+      }
       grain = .044;
     } else if (kind == 7.) {
       reflection += rim*vec3(.09,.15,.165) + sky*.09*pow(shine, 7.);
