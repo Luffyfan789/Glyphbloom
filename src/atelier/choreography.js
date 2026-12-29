@@ -138,7 +138,7 @@ export function blocking(t, aspect, idle = 0, turn = 0, tilt = 0) {
         const [a,b,c] = loop(.5,s,tension);
         p[0] = mix(p[0],-s*.019+a*through,grip);
         p[1] = mix(p[1],mix(waist,b,through)-.021,grip);
-        p[2] = mix(p[2],mix(.388,c,through)+.036,grip);
+        p[2] = mix(p[2],mix(.367,c,through)+.034,grip);
       }
       pieces['hand'+suffix] = item([...p.slice(0,6),1],p[6]);
     }

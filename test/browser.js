@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
+import { checkCinema, checkRecipient } from './cinema.js';
 import { preview } from 'vite';
 import { specimenFor } from '../src/specimen.js';
 
@@ -268,6 +269,10 @@ async function illustration() {
 try {
   browser = await engine.launch(options);
   console.log(engine.name(), browser.version(), site.href);
+  await checkCinema(browser,site.href);
+  await checkCinema(browser,site.href,true);
+  await checkRecipient(browser,site.href);
+  await checkRecipient(browser,site.href,true);
   await desktop();
   await mobile();
   await illustration();

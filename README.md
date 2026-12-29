@@ -65,7 +65,9 @@ The production site is in `dist/`. [GitHub Actions](./.github/workflows/pages.ym
 
 ## Browser checks
 
-Use an installed Chrome or run `npx playwright install chromium` once. The sequence test captures four stages in landscape and portrait under `artifacts/sequence/` when Chrome or Chromium is installed. It also checks all nine choices in 3D and in the illustrated view, including the thumbnail strip, keyboard and wheel navigation, tap selection, accessibility and a named PNG download. The browser checks exercise the production build through its form, including the WebGL sequence, keyboard and pointer rotation, PNG downloads, fallback, reduced motion, accessibility scans and the original garden.
+Use an installed Chrome or run `npx playwright install chromium` once. The sequence test loads the production build, enters names through the form and inspects twelve frames in portrait and landscape. Local captures land in `artifacts/film/`. Its browser checks cover keyboard and touch skipping, replay, viewport rotation, context loss, reduced motion, link round trips, unavailable clipboard access, PNG pixels and accessibility. The original single-flower checks still exercise all nine choices and the black projection sequence. The extended browser command also checks the original garden.
+
+The pure geometry tests check the glove topology, camera handoff, alignment of the fingertips with the ribbon and the mobile mesh budget. CI requires Chrome. Outside CI the geometry tests can run even if no supported browser is installed.
 
 ```sh
 npm run build

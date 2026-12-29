@@ -3,7 +3,9 @@ import { varieties } from './varieties.js';
 
 export function readGift(hash) {
   if (!hash || hash.length > 5500) return null;
+  if (/%(?![a-f0-9]{2})/i.test(hash)) return null;
   const args = new URLSearchParams(hash.slice(1));
+  if (args.getAll('for').length !== 1 || args.getAll('flower').length !== 1) return null;
   const name = args.get('for');
   const flower = args.get('flower');
   if (!name || name.length > 384 || validationMessage(name) || name.includes('\ufffd')) return null;
@@ -27,8 +29,11 @@ export function fitName(heading) {
   line.style.whiteSpace = 'nowrap';
   const max = parseFloat(getComputedStyle(heading).fontSize);
   const w = heading.clientWidth, h = heading.clientHeight;
-  const natural = line.scrollWidth;
-  const single = max * Math.min(1,w / Math.max(1,natural));
+  line.style.maxWidth = 'none';
+  line.style.width = 'max-content';
+  const natural = line.getBoundingClientRect().width;
+  line.style.maxWidth = line.style.width = '';
+  const single = max * Math.min(1,.98*w / Math.max(1,natural));
   if (single >= Math.min(23,max*.55)) {
     line.style.fontSize = single + 'px';
     return;

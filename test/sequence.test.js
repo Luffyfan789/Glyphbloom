@@ -3,6 +3,7 @@ import test from 'node:test';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { checkCinema, checkRecipient } from './cinema.js';
 import { checkPicker } from './picker.js';
 import { build, preview } from 'vite';
 import { firstHit, flight, returnAt, duration } from '../src/volley.js';
@@ -139,6 +140,10 @@ test('shots build the flower on a black viewport in landscape and portrait', {
     if (!existsSync(chromium.executablePath())) options.channel = 'chrome';
     if (process.env.CI) options.args = ['--use-angle=swiftshader'];
     browser = await chromium.launch(options);
+    await t.test('cinematic desktop bouquet', () => checkCinema(browser,home));
+    await t.test('cinematic portrait bouquet', () => checkCinema(browser,home,true));
+    await t.test('recipient, accessibility and WebGL recovery', () => checkRecipient(browser,home));
+    await t.test('illustrated gift, link and PNG', () => checkRecipient(browser,home,true));
     await check(960, 600, 'artifacts/sequence');
     await check(390, 780, 'artifacts/sequence/portrait');
     await t.test('compare nine flowers on desktop', () => checkPicker(browser, site));

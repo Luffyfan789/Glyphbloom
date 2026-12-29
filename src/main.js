@@ -55,6 +55,8 @@ function updateDescription() {
 
 function prepareResult() {
   get('recipient').textContent = current.name;
+  get('gift-link').value = '';
+  if (cinema) return;
   const title = get('dedication');
   title.textContent = current.name;
   const count = letters(current.name).length;
@@ -64,6 +66,7 @@ function prepareResult() {
 
 function present() {
   get('status').textContent = (cinema ? 'Bouquet ready. ' : 'Flower ready. ') + describe() + '.';
+  if (cinema) host.setAttribute('aria-label', 'Bouquet for ' + current.name + ' with a ' + current.label + ' centerpiece, greenery and a satin bow.');
   view(cinema ? 'gift' : 'result');
 }
 
@@ -157,6 +160,7 @@ get('again').onclick = get('new-gift').onclick = () => {
   if (cinema && readGift(location.hash)) history.replaceState(null,'',location.pathname + location.search);
   view('home');
   if (cinema) {
+    describeArt();
     stage.show(current,false);
     picker.select(current.variety);
   }
@@ -217,6 +221,10 @@ get('options').onclick = () => {
   menu.showModal();
 };
 get('close-gift').onclick = () => menu.close();
+menu.addEventListener('close', () => {
+  if (!menu.open && document.body.dataset.view === 'gift' &&
+      document.activeElement !== host) get('options').focus({preventScroll:true});
+});
 menu.addEventListener('click', e => {
   if (e.target !== menu) return;
   const rect = menu.getBoundingClientRect();
@@ -265,6 +273,7 @@ function openGift() {
 
 async function start() {
   if (!cinema) {
+    document.querySelector('#home .intro').textContent = 'Choose a flower. Your name shapes the petals.';
     get('story-info').textContent = 'Enter a name and choose Bloom. Keep browsing to compare flowers or save a personal print.';
     get('edition').href = './';
     get('edition').firstChild.textContent = 'Visit the flower shop ';
